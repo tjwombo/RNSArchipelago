@@ -1,4 +1,5 @@
 ﻿using Reloaded.Hooks.Definitions;
+using Reloaded.Mod.Interfaces;
 using RnSArchipelago.Connection;
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
@@ -73,6 +74,9 @@ namespace RnSArchipelago.Game
 
         // Scout Handler
         internal IHook<ScriptDelegate>? itemScoutShopHook;
+
+        // Online Protocol Callback Delages
+        internal INetworkUtil.CallbackDelegate? clientApConnectCallback;
 
         public HookHandler(WeakReference<IRNSReloaded> rnsReloadedRef, IReloadedHooks hooks) {
             this.rnsReloadedRef = rnsReloadedRef;

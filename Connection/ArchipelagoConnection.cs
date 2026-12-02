@@ -28,7 +28,7 @@ namespace RnSArchipelago.Connection
 
         internal ArchipelagoSession? session;
         internal bool isHost = true;
-        internal ArrayList clientIds = [];
+        internal int clientId = 0;
 
         private static readonly NetworkVersion VERSION = new(0, 6, 7);
         internal static readonly string GAME = "Rabbit and Steel";
@@ -46,6 +46,11 @@ namespace RnSArchipelago.Connection
             this.config = config;
 
             this.messageHandler = new MessageHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, scoutHandler, config, data);
+
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                hookHandler.clientApConnectCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_connect", ReceiveClientConnection, new("id", TypeToProtobuildType.U8, 0), new("address", TypeToProtobuildType.String, ""), new("name", TypeToProtobuildType.String, ""), new("password", TypeToProtobuildType.String, ""));
+            }
         }
 
         // Disconnect the client
@@ -59,8 +64,6 @@ namespace RnSArchipelago.Connection
             {
                 logger.PrintMessage("Unable to call client disconnect hook", System.Drawing.Color.Red);
             }
-
-            clientIds.Remove(argv[0]->ToLong());
 
             return returnValue;
         }
@@ -81,24 +84,35 @@ namespace RnSArchipelago.Connection
             {
                 if (rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3)
                 {
-                    var args = new RValue[] { 60, 1, 1 }; // Create a buffer of initial size 60, set to grow, with 1 byte padding
-                    var buffer = rnsReloaded.ExecuteCodeFunction("buffer_create", null, null, args);
-
-                    args = new RValue[] { buffer!.Value, 11, "APConnect;" + config.StartUpConfig.ArchipelagoAddress + ";" + config.StartUpConfig.ArchipelagoName + ";" + config.StartUpConfig.ArchipelagoPassword }; // Treat the message as a string
-                    rnsReloaded.ExecuteCodeFunction("buffer_write", null, null, args);
-
-                    args = new RValue[] { *rnsReloaded.FindValue(self, "clientId"), buffer!.Value };
-                    rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_client", null, null, args);
-
-                    clientIds.Add(rnsReloaded.FindValue(self, "clientId")->ToLong());
-
-                    SendClientHallway();
-                    SendClientNotch();
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_connect", *argv[0], *argv[1], config.StartUpConfig.ArchipelagoAddress, config.StartUpConfig.ArchipelagoName, config.StartUpConfig.ArchipelagoPassword);
                 }
-
             }
 
             return returnValue;
+        }
+
+        internal unsafe void ReceiveClientConnection(RValue dsmap)
+        {
+
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                if (rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "id"])!.Value.ToInt() == rnsReloaded.FindGlobalValue("clientOwnId")->ToInt())
+                {
+                    this.data.connection.Set<string>("address", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "address"])!.Value.ToString());
+                    this.data.connection.Set<string>("name", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "name"])!.Value.ToString());
+                    this.data.connection.Set<string>("password", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "password"])!.Value.ToString());
+                    
+                    isHost = false;
+                    _ = StartConnection(true);
+
+                    saveHandler.UnlockSaveInfo();
+
+                    *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 3;
+
+                    this.logger.PrintMessage("Client Connected", System.Drawing.Color.Orange);
+                }
+            }
+
         }
 
         // Send the hallway data to clients
@@ -219,23 +233,7 @@ namespace RnSArchipelago.Connection
                 if (message.HasValue)
                 {
                     var messageValue = message.Value.ToString();
-                    if (messageValue.StartsWith("APConnect"))
-                    {
-                        string[] parts = messageValue[10..].Split(";");
-
-                        this.data.connection.Set<string>("address", parts[0]);
-                        this.data.connection.Set<string>("name", parts[1]);
-                        this.data.connection.Set<string>("password", parts[2]);
-                        isHost = false;
-                        _ = StartConnection(true);
-
-                        saveHandler.UnlockSaveInfo();
-
-                        *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 3;
-
-                        this.logger.PrintMessage("Client Connected", System.Drawing.Color.Orange);
-                    }
-                    else if (messageValue.StartsWith("APSync"))
+                    if (messageValue.StartsWith("APSync"))
                     {
                         string[] parts = messageValue[7..].Split(";");
 
@@ -444,6 +442,7 @@ namespace RnSArchipelago.Connection
 
             this.session = null;
             isHost = true; // Need to reset this because leaving crashes if we skip change_stage call, which we do for clients
+            clientId = 0;
             inventoryHandler.lastRecievedIndex = -1;
         }
 
