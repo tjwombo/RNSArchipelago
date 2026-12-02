@@ -607,8 +607,6 @@ namespace RnSArchipelago.Game
                 // TODO: MOVE THIS BEFORE THE ORIGINAL FUNCTION CALL, BUT NEED TO FIGURE OUT HOW TO LET CLIENT NOT CRASH ON HOST LOBBY RESTART
                 if (!conn.isHost)
                 {
-                    conn.RequestSync("hallway");
-
                     return returnValue;
                 }
 

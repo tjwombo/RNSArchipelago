@@ -49,6 +49,14 @@ namespace RnSArchipelago.Game
 
             this.inventoryHandler.AddChest += AddChestToNotch;
             this.inventoryHandler.SendGoal += SendGoal;
+
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                hookHandler.clientSubimgCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_set_subimg", KingdomUtil.SetSubimg, 
+                    new("index", TypeToProtobuildType.U8, 0),
+                    new("value", TypeToProtobuildType.U8, 0)
+                );
+            }
         }
 
         // Send the location for completing an encounter
@@ -815,54 +823,67 @@ namespace RnSArchipelago.Game
         // Spawn a treasuresphere on the next notch if there is any to spawn
         internal void SpawnTreasuresphere()
         {
-            bool added = false;
 
-            while (treasurespheresToSpawn > 0)
+            
+            if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded) && conn.isHost)
             {
-                if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded) && conn.isHost)
-                {
-                    HookUtil.FindElementInLayer("RunMenu_Blocker", "xSubimg", out var element);
-                    var instance = ((CLayerInstanceElement*)element)->Instance;
+                bool added = treasurespheresToSpawn > 0;
 
-                    var currentPos = rnsReloaded.FindValue(instance, "currentPos")->ToLong();
+                HookUtil.FindElementInLayer("RunMenu_Blocker", "xSubimg", out var element);
+                var instance = ((CLayerInstanceElement*)element)->Instance;
+
+                var currentPos = rnsReloaded.FindValue(instance, "currentPos")->ToInt();
+                var notches = rnsReloaded.FindValue(instance, "notches");
+                var subimg = rnsReloaded.FindValue(instance, "xSubimg");
+
+                while (treasurespheresToSpawn > 0)
+                {
                     if (currentPos == -1)
                     {
                         currentPos = 0;
                     }
-                    var notches = rnsReloaded.FindValue(instance, "notches");
-                    var notch = new RValue([5, "", 0, 0]);
-
-                    // Actually increase things
-                    rnsReloaded.ExecuteCodeFunction("array_insert", instance, null, [*notches, currentPos + 1, notch]);
-                    var notchNumber = rnsReloaded.FindValue(instance, "notchNumber")->ToLong() + 1;
-                    rnsReloaded.FindValue(instance, "notchNumber")->Real = notchNumber;
-
-                    var subimg = rnsReloaded.FindValue(instance, "xSubimg");
-                    if (subimg->ArrayLength() >= notchNumber)
-                    {
-                        for (int i = (int) notchNumber - 1; i > currentPos + 1; i--)
-                        {
-                            *subimg->Get(i) = *subimg->Get(i -1); 
-                        }
-                        *subimg->Get((int) currentPos + 1) = 5;
-                    } else
-                    {
-                        rnsReloaded.ExecuteCodeFunction("array_insert", instance, null, [*rnsReloaded.FindValue(instance, "xSubimg"), currentPos + 1, 5]);
-                    }
                     
+                    var notchesLength = rnsReloaded.FindValue(instance, "notchNumber")->ToInt();
+
+                    if (notchesLength > currentPos+1)
+                    {
+                        *rnsReloaded.FindValue(instance, "notchNumber") = rnsReloaded.FindValue(instance, "notchNumber")->ToInt() + 1;
+                    }
+
+                    for (int i = notchesLength; i > currentPos+1; i--)
+                    {
+                        var currentNotch = notches->Get(i - 1);
+                        KingdomUtil.SetNotchValue(i, currentNotch->Get(0)->ToInt(), currentNotch->Get(1)->ToString(), currentNotch->Get(2)->ToInt(), currentNotch->Get(3)->ToInt(), subimg->Get(i - 1)->ToInt());
+                    }
+                    KingdomUtil.SetNotchValue(currentPos + 1, 5, "", subimgValue: 5);
+
                     treasurespheresToSpawn--;
-
-                    added = true;
-                } else if (!conn.isHost)
-                {
-                    // Clients shouldn't be populating their own treasuresphere notch
-                    break;
                 }
-            }
 
-            if (added)
+                if (added)
+                {
+                    var notchesLength = rnsReloaded.FindValue(instance, "notchNumber")->ToInt();
+                    
+                    var buffer = rnsReloaded.networkUtils.createProtocolBuffer("h_adventure_set_hallway", currentPos + 1, 5, "", 0, 0);
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_set_subimg", buffer!.Value, currentPos + 1, 5);
+
+                    for (int i = currentPos + 2; i < notchesLength; i++)
+                    {
+                        var currentNotch = notches->Get(i);
+                        rnsReloaded.networkUtils.addProtocolToBuffer("h_adventure_set_hallway", buffer!.Value, i, currentNotch->Get(0)->ToInt(), currentNotch->Get(1)->ToString(), currentNotch->Get(2)->ToInt(), currentNotch->Get(3)->ToInt());
+                    }
+
+                    // Do subimgs after notch setting, because setting the notch resets the keys based on the type
+                    for (int i = 0; i < notchesLength; i++) // Starting from 0 because the notch settings refreshes all the subimgs, not really a problem because we are already past it, but :shrug:
+                    {
+                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_set_subimg", buffer!.Value, i, *subimg->Get(i));
+                    }
+
+                    rnsReloaded.networkUtils.sendProtocolBuffer(buffer.Value);
+                }
+            } else if (!conn.isHost)
             {
-                conn.SendClientNotch();
+                treasurespheresToSpawn = 0;
             }
         }
 

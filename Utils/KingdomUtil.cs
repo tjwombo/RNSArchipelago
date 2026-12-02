@@ -281,5 +281,60 @@ namespace RnSArchipelago.Utils
                 }
             }
         }
+
+        internal static unsafe void SetSubimg(RValue dsmap)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "index"])!.Value.ToInt();
+                var value = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "value"])!.Value.ToInt();
+
+                HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
+
+                var instance = ((CLayerInstanceElement*)element)->Instance;
+                var subimg = rnsReloaded.FindValue(instance, "xSubimg");
+
+                *subimg->Get(index) = value;
+            }
+        }
+
+        internal static unsafe void SetNotchValue(int notchNumber, int type, string dataKey, int seed = 0, int flags = 0, int subimgValue = -1)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
+
+                var instance = ((CLayerInstanceElement*)element)->Instance;
+
+                var currentPos = rnsReloaded.FindValue(instance, "currentPos")->ToLong();
+                if (currentPos == -1)
+                {
+                    currentPos = 0;
+                }
+
+                var notches = rnsReloaded.FindValue(instance, "notches");
+                var subimg = rnsReloaded.FindValue(instance, "xSubimg");
+
+                var notch = new RValue([0, "", 0, 0]);
+                // If we are updating an index that is farther than we currently have allocated, insert those missing ones plus the one related to our index
+                for (int i = subimg->ArrayLength(); i < notchNumber; i++)
+                {
+                    rnsReloaded.ExecuteCodeFunction("array_push", instance, null, [*notches, notch]);
+
+                    rnsReloaded.ExecuteCodeFunction("array_push", instance, null, [*subimg, 0]);
+
+                    *rnsReloaded.FindValue(instance, "notchNumber") = rnsReloaded.FindValue(instance, "notchNumber")->ToInt() + 1;
+
+
+                }
+                var newNotch = new RValue([type, dataKey, seed, flags]);
+                *notches->Get(notchNumber) = newNotch;
+
+                if (subimgValue != -1)
+                {
+                    *subimg->Get(notchNumber) = subimgValue;
+                }
+            }
+        }
     }
 }

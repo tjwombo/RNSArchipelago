@@ -10,7 +10,6 @@ using RnSArchipelago.Game;
 using RnSArchipelago.Utils;
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
-using System.Collections;
 
 namespace RnSArchipelago.Connection
 {
@@ -49,7 +48,12 @@ namespace RnSArchipelago.Connection
 
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                hookHandler.clientApConnectCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_connect", ReceiveClientConnection, new("id", TypeToProtobuildType.U8, 0), new("address", TypeToProtobuildType.String, ""), new("name", TypeToProtobuildType.String, ""), new("password", TypeToProtobuildType.String, ""));
+                hookHandler.clientApConnectCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_connect", ReceiveClientConnection, 
+                    new("id", TypeToProtobuildType.U8, 0), 
+                    new("address", TypeToProtobuildType.String, ""), 
+                    new("name", TypeToProtobuildType.String, ""), 
+                    new("password", TypeToProtobuildType.String, "")
+                );
             }
         }
 
@@ -101,7 +105,7 @@ namespace RnSArchipelago.Connection
                     this.data.connection.Set<string>("address", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "address"])!.Value.ToString());
                     this.data.connection.Set<string>("name", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "name"])!.Value.ToString());
                     this.data.connection.Set<string>("password", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "password"])!.Value.ToString());
-                    
+
                     isHost = false;
                     _ = StartConnection(true);
 
@@ -150,63 +154,6 @@ namespace RnSArchipelago.Connection
             }
         }
 
-        // Send the notch data to clients
-        internal unsafe void SendClientNotch()
-        {
-            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
-            {
-                if (clientIds.Count > 0)
-                {
-                    var args = new RValue[] { 60, 1, 1 }; // Create a buffer of initial size 60, set to grow, with 1 byte padding
-                    var buffer = rnsReloaded.ExecuteCodeFunction("buffer_create", null, null, args);
-
-                    var info = "APHallway;";
-                    HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
-                    var instance = (CLayerInstanceElement*)element;
-                    RValue instanceValue = new(instance->Instance);
-                    var notches = instanceValue["notches"];
-                    for (var i = instanceValue["currentPos"]->ToInt(); i < instanceValue["notchNumber"]->ToInt(); i++)
-                    {
-                        if (i == -1)
-                        {
-                            continue;
-                        }
-
-                        info = info + "1~" + i + "~" + notches->Get(i)->ToString() + "~" + instanceValue["xSubimg"]->Get(i)->ToString() + ";"; // 1 says its notch, position, value, xsubimg
-                    }
-
-                    info = info.TrimEnd(';');
-
-                    args = [buffer!.Value, 11, info]; // Treat the message as a string
-                    rnsReloaded.ExecuteCodeFunction("buffer_write", null, null, args);
-
-                    foreach (long id in clientIds)
-                    {
-                        args = [id, buffer!.Value];
-                        rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_client", null, null, args);
-                    }
-                }
-            }
-        }
-
-        // Send a request to the host to sync the data
-        internal unsafe void RequestSync(string type) // type is ; delimited string of types of methods we have to sync
-        {
-            if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
-            {
-                var info = "APSync;" + type;
-
-                var args = new RValue[] { info.Length, 1, 1 };
-                var buffer = rnsReloaded.ExecuteCodeFunction("buffer_create", null, null, args);
-
-                args = new RValue[] { buffer!.Value, 11, info }; // Treat the message as a string
-                rnsReloaded.ExecuteCodeFunction("buffer_write", null, null, args);
-
-                args = new RValue[] { buffer!.Value, 60 };
-                rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_host", null, null, args);
-            }
-        }
-
         // Handle steam packets for multiplayer communication
         internal unsafe RValue* ParseSteamPacket(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
         {
@@ -233,24 +180,7 @@ namespace RnSArchipelago.Connection
                 if (message.HasValue)
                 {
                     var messageValue = message.Value.ToString();
-                    if (messageValue.StartsWith("APSync"))
-                    {
-                        string[] parts = messageValue[7..].Split(";");
-
-                        foreach (var part in parts)
-                        {
-                            switch (part)
-                            {
-                                case "hallway":
-                                    SendClientHallway();
-                                    break;
-                                case "notch":
-                                    SendClientNotch();
-                                    break;
-                            }
-                        }
-                    }
-                    else if (messageValue.StartsWith("APHallway"))
+                    if (messageValue.StartsWith("APHallway"))
                     {
                         string[] parts = messageValue.Substring(10).Split(";");
 
@@ -297,35 +227,6 @@ namespace RnSArchipelago.Connection
 
                                     KingdomUtil.SetHallwayValue(index, instanceValue, info[2], subimg, Int64.Parse(info[3]));
                                     *instanceValue["hallwayNumber"] = Math.Max(instanceValue["hallwayPos"]->ToInt(), index + 1);
-
-                                    break;
-                                case "1":
-
-                                    string[] notchInfo = info[2].TrimStart('[').TrimEnd(']').Trim().Split(",");
-
-                                    var notches = instanceValue["notches"];
-
-                                    var notchesLength = notches->ArrayLength();
-                                    if (notchesLength < index)
-                                    {
-                                        var endArray = new RValue[(index + 1) - notchesLength + 1]; // first +1 is to turn 0-based index into length, second is to account for array_push
-                                        endArray[0] = *notches;
-                                        rnsReloaded.ExecuteCodeFunction("array_push", null, null, endArray);
-                                    }
-
-                                    var xsubimg = instanceValue["xSubimg"];
-                                    var subimgLength = xsubimg->ArrayLength();
-                                    if (subimgLength < index)
-                                    {
-                                        var endArray = new RValue[(index + 1) - subimgLength + 1]; // first +1 is to turn 0-based index into length, second is to account for array_push
-                                        endArray[0] = *xsubimg;
-                                        rnsReloaded.ExecuteCodeFunction("array_push", null, null, endArray);
-                                    }
-
-                                    *notches->Get(index) = new RValue([Int32.Parse(notchInfo[0]), notchInfo[1].Trim('"'), Double.Parse(notchInfo[2]), Int32.Parse(notchInfo[3])]);
-                                    *xsubimg->Get(index) = Int32.Parse(info[3]);
-
-                                    *instanceValue["notchNumber"] = Math.Max(instanceValue["notchNumber"]->ToInt(), index + 1);
 
                                     break;
                                 default:

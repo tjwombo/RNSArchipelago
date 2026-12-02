@@ -1,5 +1,4 @@
 ﻿using Reloaded.Hooks.Definitions;
-using Reloaded.Mod.Interfaces;
 using RnSArchipelago.Connection;
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
@@ -77,6 +76,7 @@ namespace RnSArchipelago.Game
 
         // Online Protocol Callback Delages
         internal INetworkUtil.CallbackDelegate? clientApConnectCallback;
+        internal INetworkUtil.CallbackDelegate? clientSubimgCallback;
 
         public HookHandler(WeakReference<IRNSReloaded> rnsReloadedRef, IReloadedHooks hooks) {
             this.rnsReloadedRef = rnsReloadedRef;
