@@ -361,15 +361,14 @@ namespace RnSArchipelago.Utils
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                var maxCanRun = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "numMainKingdoms"])!.Value.ToInt();
+                var hallwayNumber = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "hallwayNumber"])!.Value.ToInt();
 
                 HookUtil.FindElementInLayer("RunMenu_Blocker", "hallkey", out var element);
 
                 var instance = (CLayerInstanceElement*)element;
                 RValue instanceValue = new(instance->Instance);
 
-                // Always add 3, so that we dont get the weird Shira visual glitch and account for outskirts
-                *instanceValue["hallwayNumber"] = maxCanRun + 3;
+                *instanceValue["hallwayNumber"] = hallwayNumber;
             }
         }
 

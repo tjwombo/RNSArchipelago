@@ -95,6 +95,13 @@ namespace RnSArchipelago.Connection
                     rnsReloaded.networkUtils.addProtocolToBuffer("ap_connect", *argv[0], *argv[1], config.StartUpConfig.ArchipelagoAddress, config.StartUpConfig.ArchipelagoName, config.StartUpConfig.ArchipelagoPassword);
 
                     SendHallwayData(*argv[0]);
+
+                    HookUtil.FindElementInLayer("RunMenu_Blocker", "hallkey", out var element);
+
+                    var instance = (CLayerInstanceElement*)element;
+                    RValue instanceValue = new(instance->Instance);
+
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway_length", *argv[0], *instanceValue["hallwayNumber"]);
                 }
             }
 

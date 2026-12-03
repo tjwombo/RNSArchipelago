@@ -71,9 +71,9 @@ namespace RnSArchipelago.Game
         {
             if (conn.isHost)
             {
-                UpdateRoute(currentHallwayPosAware);
-
                 UpdateRouteLength();
+
+                UpdateRoute(currentHallwayPosAware);
             }
         }
 
@@ -544,7 +544,7 @@ namespace RnSArchipelago.Game
 
                 if (protobuildBuffer.HasValue)
                 {
-                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway_length", protobuildBuffer.Value, maxCanRun);
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway_length", protobuildBuffer.Value, *instanceValue["hallwayNumber"]);
                     rnsReloaded.networkUtils.sendProtocolBuffer(protobuildBuffer.Value);
                 }
             }

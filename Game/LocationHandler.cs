@@ -65,7 +65,7 @@ namespace RnSArchipelago.Game
                 );
 
                 hookHandler.clientHallwayLengthCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_hallway_length", KingdomUtil.SetHallwayLength,
-                    new NetworkArgs("numMainKingdoms", TypeToProtobuildType.U8, 0)
+                    new NetworkArgs("hallwayNumber", TypeToProtobuildType.U8, 0)
                 );
             }
         }
