@@ -74,8 +74,6 @@ namespace RnSArchipelago.Game
                 UpdateRoute(currentHallwayPosAware);
 
                 UpdateRouteLength();
-
-                conn.SendClientHallway();
             }
         }
 
@@ -361,6 +359,8 @@ namespace RnSArchipelago.Game
                 var currentHallwayPos = instanceValue["hallwayPos"]->ToInt();
                 var currentPos = instanceValue["currentPos"]->ToInt();
 
+                RValue? protobuildBuffer = null;
+
                 // Handle the 0th position
                 if (!currentHallwayPosAware || currentHallwayPos < 0 || (currentPos <= 0 && currentHallwayPos == 0))
                 {
@@ -369,11 +369,11 @@ namespace RnSArchipelago.Game
                         (selectedKingdom == "hw_geode" && unplacedKingdoms.Contains("hw_geode")))
                     {
                         if (selectedKingdom == "hw_outskirts") {
-                            KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7);
+                            KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, buffer: protobuildBuffer, updateBuffer: true);
                         }
                         else
                         {
-                            KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9);
+                            KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, buffer: protobuildBuffer, updateBuffer: true);
                         }
                     }
                     // If we contain both, set it to the correct kingdom for the grouping if we can only visit one, otherwise weighted random
@@ -383,26 +383,26 @@ namespace RnSArchipelago.Game
                         {
                             if (currentKingdomGroup == "kingdom")
                             {
-                                KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7);
+                                KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, buffer: protobuildBuffer, updateBuffer: true);
                             }
                             else
                             {
-                                KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9);
+                                KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, buffer: protobuildBuffer, updateBuffer: true);
                             }
                         } else
                         {
                             int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, ["hw_outskirts", "hw_geode"]);
-                            KingdomUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], selectedIndex == 0 ? 7 : 9);
+                            KingdomUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], selectedIndex == 0 ? 7 : 9, buffer: protobuildBuffer, updateBuffer: true);
                         }
                     }
                     // Otherwise set it to the only visitble kingdom
                     else if (unplacedKingdoms.Contains("hw_outskirts"))
                     {
-                        KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7);
+                        KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, buffer: protobuildBuffer, updateBuffer: true);
                     }
                     else if (unplacedKingdoms.Contains("hw_geode"))
                     {
-                        KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9);
+                        KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, buffer: protobuildBuffer, updateBuffer: true);
                     }
 
                     // Generate the hallway data
@@ -434,13 +434,13 @@ namespace RnSArchipelago.Game
                 }
                 else if (unplacedKingdoms.Contains(selectedKingdom))
                 {
-                    KingdomUtil.SetHallwayValue(1, instanceValue, selectedKingdom, 6);
+                    KingdomUtil.SetHallwayValue(1, instanceValue, selectedKingdom, 6, buffer: protobuildBuffer, updateBuffer: true);
                     unplacedKingdoms.Remove(selectedKingdom);
                 }
                 else
                 {
                     int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, unplacedKingdoms);
-                    KingdomUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], 6);
+                    KingdomUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], 6, buffer: protobuildBuffer, updateBuffer: true);
                     unplacedKingdoms.Remove(unplacedKingdoms[selectedIndex]);
                 }
 
@@ -468,13 +468,13 @@ namespace RnSArchipelago.Game
                     // Prioritize the kingdom of the correct order if there are checks remaining for that order
                     if (selectedIndex != -1)
                     {
-                        KingdomUtil.SetHallwayValue(i, instanceValue, availibleNthKingdoms[selectedIndex], 6);
+                        KingdomUtil.SetHallwayValue(i, instanceValue, availibleNthKingdoms[selectedIndex], 6, buffer: protobuildBuffer, updateBuffer: true);
                         unplacedKingdoms.Remove(availibleNthKingdoms[selectedIndex]);
                     }
                     else
                     {
                         selectedIndex = KingdomUtil.GetWeightedKingdom(conn, unplacedKingdoms);
-                        KingdomUtil.SetHallwayValue(i, instanceValue, unplacedKingdoms[selectedIndex], 6);
+                        KingdomUtil.SetHallwayValue(i, instanceValue, unplacedKingdoms[selectedIndex], 6, buffer: protobuildBuffer, updateBuffer: true);
                         unplacedKingdoms.Remove(unplacedKingdoms[selectedIndex]);
                     }
                 }
@@ -483,79 +483,67 @@ namespace RnSArchipelago.Game
                 var isProgressive = this.inventoryHandler.isProgressive;
                 if (maxCanRun == maxKingdoms && (!isProgressive || this.inventoryHandler.ProgressiveRegions >= maxKingdoms + 1))
                 {
-                    if (currentHallwayPosAware && currentHallwayPos >= maxKingdoms+1)
+                    var groupping = KingdomUtil.GetLastTwoGrouping(currentKingdomGroup, this.inventoryHandler.run_type, visitableKingdoms,
+                        InventoryHandler.KingdomFlags.The_Pale_Keep, InventoryHandler.KingdomFlags.Looping_Hallway);
+
+                    if (currentHallwayPosAware && currentHallwayPos >= maxKingdoms + 1)
                     {
                         // Keep the already placed kingdom
                     }
-                    else if ((visitableKingdoms & InventoryHandler.KingdomFlags.The_Pale_Keep) != 0 &&
-                        (this.inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Kingdom || (this.inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Either && currentKingdomGroup == "kingdom")))
+                    else if (groupping == 1) // Options led to just kingdom
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_keep", 0);
+                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_keep", 0, buffer: protobuildBuffer, updateBuffer: true);
                     }
-                    else if ((visitableKingdoms & InventoryHandler.KingdomFlags.Looping_Hallway) != 0 &&
-                        this.inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Extra || (this.inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Either && currentKingdomGroup == "extra"))
+                    else if (groupping == 2) // Options led to just extra
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_darkhall", 13);
+                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_darkhall", 13, buffer: protobuildBuffer, updateBuffer: true);
                     }
-                    else if (this.inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Combined)
+                    else if (groupping == 3) // Option is combined
                     {
-                        if ((visitableKingdoms & InventoryHandler.KingdomFlags.The_Pale_Keep) != 0 && (visitableKingdoms & InventoryHandler.KingdomFlags.Looping_Hallway) != 0)
-                        {
-                            List<string> kingdoms = ["hw_keep", "hw_darkhall"];
-                            if (kingdoms.Contains(selectedKingdom))
-                            {
-                                KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, selectedKingdom, kingdoms.IndexOf(selectedKingdom) == 0 ? 0 : 13);
-                            }
-                            else
-                            {
-                                int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, kingdoms);
-                                KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, kingdoms[selectedIndex], selectedIndex == 0 ? 0 : 13);
-                            }
-                        }
-                        else if ((visitableKingdoms & InventoryHandler.KingdomFlags.The_Pale_Keep) != 0)
-                        {
-                            KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_keep", 0);
-                        }
-                        else if ((visitableKingdoms & InventoryHandler.KingdomFlags.Looping_Hallway) != 0)
-                        {
-                            KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_darkhall", 13);
-                        }
+                        List<string> kingdoms = ["hw_keep", "hw_darkhall"];
+
+                        var kingdom = KingdomUtil.GetLastTwoCombinedKingdom(conn, kingdoms, selectedKingdom, visitableKingdoms,
+                            InventoryHandler.KingdomFlags.The_Pale_Keep, InventoryHandler.KingdomFlags.Looping_Hallway);
+
+                        var subimg = selectedKingdom == "hw_keep" ? 0 : 13;
+
+                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, kingdom, subimg, buffer: protobuildBuffer, updateBuffer: true);
                     }
                 }
 
                 if (maxCanRun == maxKingdoms && (!isProgressive || this.inventoryHandler.ProgressiveRegions >= maxKingdoms + 2))
                 {
+                    var groupping = KingdomUtil.GetLastTwoGrouping(currentKingdomGroup, this.inventoryHandler.run_type, visitableKingdoms,
+                        InventoryHandler.KingdomFlags.Moonlit_Pinnacle, InventoryHandler.KingdomFlags.Reflecting_Pool);
+
                     if (currentHallwayPosAware && currentHallwayPos >= maxKingdoms + 2)
                     {
                         // Keep the already placed kingdom
                     }
-                    else if ((visitableKingdoms & InventoryHandler.KingdomFlags.Moonlit_Pinnacle) != 0 &&
-                        this.inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Kingdom || (this.inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Either && currentKingdomGroup == "kingdom"))
+                    else if (groupping == 1) // Options led to just kingdom
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_pinnacle", 0);
+                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_pinnacle", 0, buffer: protobuildBuffer, updateBuffer: true);
                     }
-                    else if ((visitableKingdoms & InventoryHandler.KingdomFlags.Reflecting_Pool) != 0 &&
-                        this.inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Extra || (this.inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Either && currentKingdomGroup == "extra"))
+                    else if (groupping == 2) // Options led to just extra
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_reflection", 13);
+                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_reflection", 13, buffer: protobuildBuffer, updateBuffer: true);
                     }
-                    else if (this.inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Combined)
+                    else if (groupping == 3) // Option is combined
                     {
-                        if ((visitableKingdoms & InventoryHandler.KingdomFlags.Moonlit_Pinnacle) != 0 && (visitableKingdoms & InventoryHandler.KingdomFlags.Reflecting_Pool) != 0)
-                        {
-                            List<string> kingdoms = ["hw_pinnacle", "hw_reflection"];
-                            int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, kingdoms);
-                            KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, kingdoms[selectedIndex], selectedIndex == 0 ? 0 : 13);
-                        }
-                        else if ((visitableKingdoms & InventoryHandler.KingdomFlags.Moonlit_Pinnacle) != 0)
-                        {
-                            KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_pinnacle", 0);
-                        }
-                        else if ((visitableKingdoms & InventoryHandler.KingdomFlags.Reflecting_Pool) != 0)
-                        {
-                            KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_reflection", 13);
-                        }
+                        List<string> kingdoms = ["hw_pinnacle", "hw_reflection"];
+
+                        var kingdom = KingdomUtil.GetLastTwoCombinedKingdom(conn, kingdoms, selectedKingdom, visitableKingdoms,
+                            InventoryHandler.KingdomFlags.Moonlit_Pinnacle, InventoryHandler.KingdomFlags.Reflecting_Pool);
+
+                        var subimg = selectedKingdom == "hw_pinnacle" ? 0 : 13;
+
+                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, kingdom, subimg, buffer: protobuildBuffer, updateBuffer: true);
                     }
+                }
+
+                if (protobuildBuffer.HasValue)
+                {
+                    rnsReloaded.networkUtils.sendProtocolBuffer(protobuildBuffer.Value);
                 }
             }
         }

@@ -95,6 +95,7 @@ namespace RnSArchipelago.Connection
             return returnValue;
         }
 
+        // Connect to the host's AP session
         internal unsafe void ReceiveClientConnection(RValue dsmap)
         {
 
@@ -117,136 +118,6 @@ namespace RnSArchipelago.Connection
                 }
             }
 
-        }
-
-        // Send the hallway data to clients
-        internal unsafe void SendClientHallway()
-        {
-            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
-            {
-                if (clientIds.Count > 0)
-                {
-                    var args = new RValue[] { 60, 1, 1 }; // Create a buffer of initial size 60, set to grow, with 1 byte padding
-                    var buffer = rnsReloaded.ExecuteCodeFunction("buffer_create", null, null, args);
-                    var info = "APHallway;";
-
-                    HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
-                    var instance = (CLayerInstanceElement*)element;
-                    RValue instanceValue = new(instance->Instance);
-                    var hallkey = instanceValue["hallkey"];
-
-                    for (var i = instanceValue["hallwayPos"]->ToInt(); i < instanceValue["hallwayNumber"]->ToInt(); i++)
-                    {
-                        info = info + "0~" + i + "~" + hallkey->Get(i)->ToString() + "~" + instanceValue["hallseed"]->Get(i)->ToString() + ";"; // 0 says its hallway, position, value, hallseed
-                    }
-
-                    info = info.TrimEnd(';');
-
-                    args = new RValue[] { buffer!.Value, 11, info }; // Treat the message as a string
-                    rnsReloaded.ExecuteCodeFunction("buffer_write", null, null, args);
-
-                    foreach (long id in clientIds)
-                    {
-                        args = new RValue[] { id, buffer!.Value };
-                        rnsReloaded.ExecuteScript("scr_socket_send_tcp_to_client", null, null, args);
-                    }
-                }
-            }
-        }
-
-        // Handle steam packets for multiplayer communication
-        internal unsafe RValue* ParseSteamPacket(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
-        {
-            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
-            {
-                var buffer = *argv[1];
-
-                // Get the position of the buffer
-                RValue[] args = [buffer];
-                var pos = rnsReloaded.ExecuteCodeFunction("buffer_tell", null, null, args);
-
-                // Make sure we're at the beginning of the buffer
-                args = [buffer, 0, 0];
-                rnsReloaded.ExecuteCodeFunction("buffer_seek", null, null, args);
-
-                // Read the buffer as a string
-                args = [buffer, 11]; // 11 is to read the buffer as a string
-                var message = rnsReloaded.ExecuteCodeFunction("buffer_read", null, null, args);
-
-                // Reset the position to the beginning for the actual read
-                args = [buffer, 0, pos!.Value];
-                rnsReloaded.ExecuteCodeFunction("buffer_seek", null, null, args);
-
-                if (message.HasValue)
-                {
-                    var messageValue = message.Value.ToString();
-                    if (messageValue.StartsWith("APHallway"))
-                    {
-                        string[] parts = messageValue.Substring(10).Split(";");
-
-                        HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
-
-                        var instance = (CLayerInstanceElement*)element;
-                        RValue instanceValue = new(instance->Instance);
-
-                        var hallkey = instanceValue["hallkey"];
-
-                        for (var i = 0; i < parts.Length; i++)
-                        {
-                            string[] info = parts[i].Split("~");
-                            var index = Int32.Parse(info[1]);
-
-                            switch (info[0])
-                            {
-                                case "0":
-
-                                    var subimg = 6;
-                                    if (info[2] == "hw_outskirts")
-                                    {
-                                        subimg = 7;
-
-                                        //TODO: FIND A WAY TO MAKE IT NOT DO IT IF THE BACKGROUND ALREADY MATCHES OR FIX THE CREATE ROUTE CLIENT PROBLEM
-                                        rnsReloaded.ExecuteScript("scr_hallwayprogress_change_stage", instance->Instance, null, []);
-                                        *instanceValue["stageName"] = "Kingdom\r\nOutskirts"; // TODO: MAKE SURE THIS WORKS FOR MAC, BECAUSE THIS IS APPARANTLY A WINDOWS THING AND MAKE IT BETTER
-                                    }
-                                    else if (info[2] == "hw_geode")
-                                    {
-                                        subimg = 9;
-
-                                        rnsReloaded.ExecuteScript("scr_hallwayprogress_change_stage", instance->Instance, null, []);
-                                        *instanceValue["stageName"] = "Crack in\r\nthe Geode";
-                                    }
-                                    else if (info[2] == "hw_keep" || info[2] == "hw_pinnacle")
-                                    {
-                                        subimg = 0;
-                                    }
-                                    else if (info[2] == "hw_darkhall" || info[2] == "hw_reflection")
-                                    {
-                                        subimg = 13;
-                                    }
-
-                                    KingdomUtil.SetHallwayValue(index, instanceValue, info[2], subimg, Int64.Parse(info[3]));
-                                    *instanceValue["hallwayNumber"] = Math.Max(instanceValue["hallwayPos"]->ToInt(), index + 1);
-
-                                    break;
-                                default:
-                                    break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (hookHandler.parseSteamPacketHook != null)
-            {
-                returnValue = hookHandler.parseSteamPacketHook.OriginalFunction(self, other, returnValue, argc, argv);
-            }
-            else
-            {
-                logger.PrintMessage("Unable to call parse steam packet hook", System.Drawing.Color.Red);
-            }
-
-            return returnValue;
         }
 
         // Attempt to start a connection to archipelago with the given configs

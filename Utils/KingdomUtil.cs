@@ -232,9 +232,57 @@ namespace RnSArchipelago.Utils
             return 0;
         }
 
+        // Get what kingdom setting should be considered with the current options and items
+        internal static int GetLastTwoGrouping(string currentKingdomGroup, InventoryHandler.RunTypeSetting run_type, InventoryHandler.KingdomFlags visitableKingdoms, 
+            InventoryHandler.KingdomFlags kingdomFlag, InventoryHandler.KingdomFlags extraFlag)
+        {
+            if ((visitableKingdoms & kingdomFlag) != 0 &&
+                (run_type == InventoryHandler.RunTypeSetting.Kingdom || (run_type == InventoryHandler.RunTypeSetting.Either && currentKingdomGroup == "kingdom")))
+            {
+                return 1;
+            }
+            else if ((visitableKingdoms & extraFlag) != 0 &&
+                run_type == InventoryHandler.RunTypeSetting.Extra || (run_type == InventoryHandler.RunTypeSetting.Either && currentKingdomGroup == "extra"))
+            {
+                return 2;
+            }
+            else if (run_type == InventoryHandler.RunTypeSetting.Combined)
+            {
+                return 3;
+            }
+            return -1;
+        }
+
+        // Get the kingdom from our current items
+        internal static string GetLastTwoCombinedKingdom(ArchipelagoConnection conn, List<string> kingdoms, string selectedKingdom, InventoryHandler.KingdomFlags visitableKingdoms,
+            InventoryHandler.KingdomFlags kingdomFlag, InventoryHandler.KingdomFlags extraFlag)
+        {
+            if ((visitableKingdoms & kingdomFlag) != 0 && (visitableKingdoms & extraFlag) != 0)
+            {
+                if (kingdoms.Contains(selectedKingdom))
+                {
+                    return selectedKingdom;
+                }
+                else
+                {
+                    int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, kingdoms);
+                    return kingdoms[selectedIndex];
+                }
+            }
+            else if ((visitableKingdoms & kingdomFlag) != 0)
+            {
+                return kingdoms[0];
+            }
+            else if ((visitableKingdoms & extraFlag) != 0)
+            {
+                return kingdoms[1];
+            }
+            return "";
+        }
+
         // Updates the hallkey, hallsubimg, and hallseed for a given index, while making sure the array has enough entries to modify that index
         // The arrays will have an extra +2, once past default length, to mock having the penultimate and ultimate hallway placed (for early shira purposes, which i dont think is a problem anymore, but keeping anyways)
-        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long? hallseedValue = null)
+        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long? hallseedValue = null, RValue? buffer = null, bool updateBuffer = false)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -278,6 +326,18 @@ namespace RnSArchipelago.Utils
                 else
                 {
                     *hallseed->Get(index) = rand.Next(); // rerandomizes hallways that haven't been visited yet on updating the route
+                }
+
+                if (updateBuffer)
+                {
+                    if (buffer.HasValue)
+                    {
+                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", index, hallValue, hallsubimgValue);
+                    }
+                    else
+                    {
+                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", index, hallValue, hallsubimgValue);
+                    }
                 }
             }
         }
@@ -336,5 +396,39 @@ namespace RnSArchipelago.Utils
                 }
             }
         }
+        // Update the hallway
+        internal static unsafe void ReceiveClientHallway(RValue dsmap)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "index"])!.Value.ToInt();
+                var hallway = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "hallkey"])!.Value.ToInt();
+                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "seed"])!.Value.ToInt();
+                var subimg = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "subimg"])!.Value.ToInt();
+
+                HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
+
+                var instance = (CLayerInstanceElement*)element;
+                RValue instanceValue = new(instance->Instance);
+
+                var hallkey = instanceValue["hallkey"];
+
+                if (hallway.ToString() == "hw_outskirts")
+                {
+                    rnsReloaded.ExecuteScript("scr_hallwayprogress_change_stage", instance->Instance, null, []);
+                    *instanceValue["stageName"] = "Kingdom\r\nOutskirts"; // TODO: MAKE SURE THIS WORKS FOR MAC, BECAUSE THIS IS APPARANTLY A WINDOWS THING AND MAKE IT BETTER
+                }
+                else if (hallway.ToString() == "hw_geode")
+                {
+                    rnsReloaded.ExecuteScript("scr_hallwayprogress_change_stage", instance->Instance, null, []);
+                    *instanceValue["stageName"] = "Crack in\r\nthe Geode";
+                }
+
+                SetHallwayValue(index, instanceValue, hallway.ToString(), subimg, seed);
+                *instanceValue["hallwayNumber"] = Math.Max(instanceValue["hallwayPos"]->ToInt(), index + 1);
+
+            }
+        }
+
     }
 }

@@ -13,7 +13,6 @@ namespace RnSArchipelago.Game
         // Archipelago Connection
         internal IHook<ScriptDelegate>? resetConnHook;
         internal IHook<ScriptDelegate>? reconnectHook;
-        internal IHook<ScriptDelegate>? parseSteamPacketHook;
         internal IHook<ScriptDelegate>? sendClientConnectionHook;
         internal IHook<ScriptDelegate>? sendClientHallwayHook;
         internal IHook<ScriptDelegate>? handleClientDisconnectHook;
@@ -76,6 +75,7 @@ namespace RnSArchipelago.Game
 
         // Online Protocol Callback Delages
         internal INetworkUtil.CallbackDelegate? clientApConnectCallback;
+        internal INetworkUtil.CallbackDelegate? clientHallwayCallback;
         internal INetworkUtil.CallbackDelegate? clientSubimgCallback;
 
         public HookHandler(WeakReference<IRNSReloaded> rnsReloadedRef, IReloadedHooks hooks) {
@@ -208,13 +208,6 @@ namespace RnSArchipelago.Game
             this.sendClientConnectionHook = hooks.CreateHook<ScriptDelegate>(conn.SendClientConnection, connectScript->Functions->Function);
             this.sendClientConnectionHook.Activate();
             this.sendClientConnectionHook.Enable();
-
-            // Handle host communication
-            var packetId = rnsReloaded.ScriptFindId("scr_steam_handle_packet");
-            var packetScript = rnsReloaded.GetScriptData(packetId - 100000);
-            this.parseSteamPacketHook = hooks.CreateHook<ScriptDelegate>(conn.ParseSteamPacket, packetScript->Functions->Function);
-            this.parseSteamPacketHook.Activate();
-            this.parseSteamPacketHook.Enable();
 
             // Handle client disconnect
             var disconnectId = rnsReloaded.ScriptFindId("scr_clientmap_delete");

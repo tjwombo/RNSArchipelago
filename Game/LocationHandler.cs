@@ -56,6 +56,13 @@ namespace RnSArchipelago.Game
                     new("index", TypeToProtobuildType.U8, 0),
                     new("value", TypeToProtobuildType.U8, 0)
                 );
+
+                hookHandler.clientHallwayCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_hallway", KingdomUtil.ReceiveClientHallway,
+                    new("index", TypeToProtobuildType.U8, 0),
+                    new("hallkey", TypeToProtobuildType.String, ""),
+                    new("subimg", TypeToProtobuildType.U8, 0),
+                    new("seed", TypeToProtobuildType.U32, 0)
+                );
             }
         }
 
