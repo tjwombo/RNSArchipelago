@@ -332,11 +332,11 @@ namespace RnSArchipelago.Utils
                 {
                     if (buffer.HasValue)
                     {
-                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", index, hallValue, hallsubimgValue);
+                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", index, hallValue, hallsubimgValue, hallseedValue.GetValueOrDefault());
                     }
                     else
                     {
-                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", index, hallValue, hallsubimgValue);
+                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", index, hallValue, hallsubimgValue, hallseedValue.GetValueOrDefault());
                     }
                 }
             }

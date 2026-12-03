@@ -89,10 +89,42 @@ namespace RnSArchipelago.Connection
                 if (rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3)
                 {
                     rnsReloaded.networkUtils.addProtocolToBuffer("ap_connect", *argv[0], *argv[1], config.StartUpConfig.ArchipelagoAddress, config.StartUpConfig.ArchipelagoName, config.StartUpConfig.ArchipelagoPassword);
+
+                    SendHallwayData(*argv[0]);
                 }
             }
 
             return returnValue;
+        }
+
+        internal unsafe void SendHallwayData(RValue? buffer)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
+
+                var instance = (CLayerInstanceElement*)element;
+                RValue instanceValue = new(instance->Instance);
+
+                var hallkey = instanceValue["hallkey"];
+                var hallsubimg = instanceValue["hallsubimg"];
+                var hallseed = instanceValue["hallseed"];
+
+                var hallkeyLength = hallkey->ArrayLength();
+
+                for (var i = 0; i < hallkeyLength; i++)
+                {
+
+                    if (buffer.HasValue)
+                    {
+                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", i, *hallkey->Get(i), *hallsubimg->Get(i), *hallseed->Get(i));
+                    }
+                    else
+                    {
+                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", i, *hallkey->Get(i), *hallsubimg->Get(i), *hallseed->Get(i));
+                    }
+                }
+            }
         }
 
         // Connect to the host's AP session
