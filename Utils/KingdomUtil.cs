@@ -402,8 +402,8 @@ namespace RnSArchipelago.Utils
             {
                 var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "index"])!.Value.ToInt();
                 var hallway = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "hallkey"])!.Value.ToString();
-                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "seed"])!.Value.ToLong();
                 var subimg = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "subimg"])!.Value.ToInt();
+                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "seed"])!.Value.ToLong();
 
                 HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
 

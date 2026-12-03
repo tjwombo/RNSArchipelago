@@ -54,6 +54,10 @@ namespace RnSArchipelago.Connection
                     new("name", TypeToProtobuildType.String, ""), 
                     new("password", TypeToProtobuildType.String, "")
                 );
+
+                hookHandler.clientApConnectCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_sync", ReceiveClientSync,
+                    [new("string", TypeToProtobuildType.String, "")]
+                );
             }
         }
 
@@ -97,7 +101,7 @@ namespace RnSArchipelago.Connection
             return returnValue;
         }
 
-        internal unsafe void SendHallwayData(RValue? buffer)
+        internal unsafe void SendHallwayData(RValue? buffer = null)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -147,6 +151,36 @@ namespace RnSArchipelago.Connection
                     *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 3;
 
                     this.logger.PrintMessage("Client Connected", System.Drawing.Color.Orange);
+                }
+            }
+
+        }
+
+        // Request host to send an ap protocol
+        internal void RequestSync(string protocol, RValue? buffer = null)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                if (buffer.HasValue) {
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_sync", buffer.Value, protocol);
+                } else {
+                    var newBuffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_sync", protocol)!.Value;
+                    rnsReloaded.networkUtils.sendProtocolBuffer(newBuffer, [0]);
+                }
+            }
+        }
+
+        internal unsafe void ReceiveClientSync(RValue dsmap)
+        {
+
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded) && isHost)
+            {
+                var protocol = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "protocol"])!.Value.ToString();
+                switch(protocol)
+                {
+                    case "ap_hallway":
+                        SendHallwayData();
+                        break;
                 }
             }
 
