@@ -354,6 +354,7 @@ namespace RnSArchipelago.Game
                 var unplacedKingdoms = KingdomUtil.GetRunnableKingdoms(ref currentKingdomGroup);
 
                 var hallkey = instanceValue["hallkey"];
+                var hallseed = instanceValue["hallseed"];
                 var maxKingdoms = this.inventoryHandler.maxKingdoms;
 
                 var currentHallwayPos = instanceValue["hallwayPos"]->ToInt();
@@ -369,11 +370,11 @@ namespace RnSArchipelago.Game
                         (selectedKingdom == "hw_geode" && unplacedKingdoms.Contains("hw_geode")))
                     {
                         if (selectedKingdom == "hw_outskirts") {
-                            KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, ref protobuildBuffer);
+                            KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, hallseed->Get(0)->ToLong(), ref protobuildBuffer);
                         }
                         else
                         {
-                            KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, ref protobuildBuffer);
+                            KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, hallseed->Get(0)->ToLong(), ref protobuildBuffer);
                         }
                     }
                     // If we contain both, set it to the correct kingdom for the grouping if we can only visit one, otherwise weighted random
@@ -383,26 +384,26 @@ namespace RnSArchipelago.Game
                         {
                             if (currentKingdomGroup == "kingdom")
                             {
-                                KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, ref protobuildBuffer);
+                                KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, hallseed->Get(0)->ToLong(), ref protobuildBuffer);
                             }
                             else
                             {
-                                KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, ref protobuildBuffer);
+                                KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, hallseed->Get(0)->ToLong(), ref protobuildBuffer);
                             }
                         } else
                         {
                             int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, ["hw_outskirts", "hw_geode"]);
-                            KingdomUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], selectedIndex == 0 ? 7 : 9, ref protobuildBuffer);
+                            KingdomUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], selectedIndex == 0 ? 7 : 9, hallseed->Get(0)->ToLong(), ref protobuildBuffer);
                         }
                     }
                     // Otherwise set it to the only visitble kingdom
                     else if (unplacedKingdoms.Contains("hw_outskirts"))
                     {
-                        KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, ref protobuildBuffer);
+                        KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, hallseed->Get(0)->ToLong(), ref protobuildBuffer);
                     }
                     else if (unplacedKingdoms.Contains("hw_geode"))
                     {
-                        KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, ref protobuildBuffer);
+                        KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, hallseed->Get(0)->ToLong(), ref protobuildBuffer);
                     }
 
                     // Generate the hallway data
@@ -434,13 +435,13 @@ namespace RnSArchipelago.Game
                 }
                 else if (unplacedKingdoms.Contains(selectedKingdom))
                 {
-                    KingdomUtil.SetHallwayValue(1, instanceValue, selectedKingdom, 6, ref protobuildBuffer);
+                    KingdomUtil.SetHallwayValue(1, instanceValue, selectedKingdom, 6, hallseed->Get(1)->ToLong(), ref protobuildBuffer);
                     unplacedKingdoms.Remove(selectedKingdom);
                 }
                 else
                 {
                     int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, unplacedKingdoms);
-                    KingdomUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], 6, ref protobuildBuffer);
+                    KingdomUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], 6, hallseed->Get(1)->ToLong(), ref protobuildBuffer);
                     unplacedKingdoms.Remove(unplacedKingdoms[selectedIndex]);
                 }
 
@@ -468,13 +469,13 @@ namespace RnSArchipelago.Game
                     // Prioritize the kingdom of the correct order if there are checks remaining for that order
                     if (selectedIndex != -1)
                     {
-                        KingdomUtil.SetHallwayValue(i, instanceValue, availibleNthKingdoms[selectedIndex], 6, ref protobuildBuffer);
+                        KingdomUtil.SetHallwayValue(i, instanceValue, availibleNthKingdoms[selectedIndex], 6, hallseed->Get(i)->ToLong(), ref protobuildBuffer);
                         unplacedKingdoms.Remove(availibleNthKingdoms[selectedIndex]);
                     }
                     else
                     {
                         selectedIndex = KingdomUtil.GetWeightedKingdom(conn, unplacedKingdoms);
-                        KingdomUtil.SetHallwayValue(i, instanceValue, unplacedKingdoms[selectedIndex], 6, ref protobuildBuffer);
+                        KingdomUtil.SetHallwayValue(i, instanceValue, unplacedKingdoms[selectedIndex], 6, hallseed->Get(i)->ToLong(), ref protobuildBuffer);
                         unplacedKingdoms.Remove(unplacedKingdoms[selectedIndex]);
                     }
                 }
@@ -492,11 +493,11 @@ namespace RnSArchipelago.Game
                     }
                     else if (groupping == 1) // Options led to just kingdom
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_keep", 0, ref protobuildBuffer);
+                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_keep", 0, hallseed->Get(maxCanRun + 1)->ToLong(), ref protobuildBuffer);
                     }
                     else if (groupping == 2) // Options led to just extra
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_darkhall", 13, ref protobuildBuffer);
+                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_darkhall", 13, hallseed->Get(maxCanRun + 1)->ToLong(), ref protobuildBuffer);
                     }
                     else if (groupping == 3) // Option is combined
                     {
@@ -507,7 +508,7 @@ namespace RnSArchipelago.Game
 
                         var subimg = selectedKingdom == "hw_keep" ? 0 : 13;
 
-                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, kingdom, subimg, ref protobuildBuffer);
+                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, kingdom, subimg, hallseed->Get(maxCanRun + 1)->ToLong(), ref protobuildBuffer);
                     }
                 }
 
@@ -522,11 +523,11 @@ namespace RnSArchipelago.Game
                     }
                     else if (groupping == 1) // Options led to just kingdom
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_pinnacle", 0, ref protobuildBuffer);
+                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_pinnacle", 0, hallseed->Get(maxCanRun + 2)->ToLong(), ref protobuildBuffer);
                     }
                     else if (groupping == 2) // Options led to just extra
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_reflection", 13, ref protobuildBuffer);
+                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_reflection", 13, hallseed->Get(maxCanRun + 2)->ToLong(), ref protobuildBuffer);
                     }
                     else if (groupping == 3) // Option is combined
                     {
@@ -537,7 +538,7 @@ namespace RnSArchipelago.Game
 
                         var subimg = selectedKingdom == "hw_pinnacle" ? 0 : 13;
 
-                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, kingdom, subimg, ref protobuildBuffer);
+                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, kingdom, subimg, hallseed->Get(maxCanRun + 2)->ToLong(), ref protobuildBuffer);
                     }
                 }
 

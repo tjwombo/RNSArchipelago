@@ -281,7 +281,7 @@ namespace RnSArchipelago.Utils
         }
 
         // Set the hallway value and update the buffer with that value
-        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, ref RValue? buffer, long? hallseedValue = null)
+        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long hallseedValue, ref RValue? buffer)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -289,18 +289,18 @@ namespace RnSArchipelago.Utils
 
                 if (buffer.HasValue)
                 {
-                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", buffer.Value, index, hallValue, hallsubimgValue, hallseedValue.GetValueOrDefault());
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", buffer.Value, index, hallValue, hallsubimgValue, hallseedValue);
                 }
                 else
                 {
-                    buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", index, hallValue, hallsubimgValue, hallseedValue.GetValueOrDefault());
+                    buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", index, hallValue, hallsubimgValue, hallseedValue);
                 }
             }
         }
 
         // Updates the hallkey, hallsubimg, and hallseed for a given index, while making sure the array has enough entries to modify that index
         // The arrays will have an extra +2, once past default length, to mock having the penultimate and ultimate hallway placed (for early shira purposes, which i dont think is a problem anymore, but keeping anyways)
-        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long? hallseedValue = null)
+        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long hallseedValue)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -337,14 +337,7 @@ namespace RnSArchipelago.Utils
                 // Set the values
                 *hallkey->Get(index) = hallValue;
                 *hallsubimg->Get(index) = hallsubimgValue;
-                if (hallseedValue.HasValue)
-                {
-                    *hallseed->Get(index) = hallseedValue.Value;
-                }
-                else
-                {
-                    *hallseed->Get(index) = rand.Next(); // rerandomizes hallways that haven't been visited yet on updating the route
-                }
+                *hallseed->Get(index) = hallseedValue;
             }
         }
 
@@ -408,8 +401,8 @@ namespace RnSArchipelago.Utils
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
                 var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "index"])!.Value.ToInt();
-                var hallway = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "hallkey"])!.Value.ToInt();
-                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "seed"])!.Value.ToInt();
+                var hallway = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "hallkey"])!.Value.ToString();
+                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "seed"])!.Value.ToLong();
                 var subimg = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "subimg"])!.Value.ToInt();
 
                 HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
@@ -430,7 +423,7 @@ namespace RnSArchipelago.Utils
                     *instanceValue["stageName"] = "Crack in\r\nthe Geode";
                 }
 
-                SetHallwayValue(index, instanceValue, hallway.ToString(), subimg, seed);
+                SetHallwayValue(index, instanceValue, hallway, subimg, seed);
                 *instanceValue["hallwayNumber"] = Math.Max(instanceValue["hallwayPos"]->ToInt(), index + 1);
 
             }
