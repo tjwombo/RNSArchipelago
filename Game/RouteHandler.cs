@@ -544,6 +544,7 @@ namespace RnSArchipelago.Game
 
                 if (protobuildBuffer.HasValue)
                 {
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway_length", protobuildBuffer.Value, maxCanRun);
                     rnsReloaded.networkUtils.sendProtocolBuffer(protobuildBuffer.Value);
                 }
             }

@@ -63,6 +63,10 @@ namespace RnSArchipelago.Game
                     new("subimg", TypeToProtobuildType.U8, 0),
                     new("seed", TypeToProtobuildType.U32, 0)
                 );
+
+                hookHandler.clientHallwayLengthCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_hallway_length", KingdomUtil.SetHallwayLength,
+                    new NetworkArgs("numMainKingdoms", TypeToProtobuildType.U8, 0)
+                );
             }
         }
 

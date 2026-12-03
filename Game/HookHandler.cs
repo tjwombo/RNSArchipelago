@@ -77,6 +77,8 @@ namespace RnSArchipelago.Game
         internal INetworkUtil.CallbackDelegate? clientApConnectCallback;
         internal INetworkUtil.CallbackDelegate? clientHallwayCallback;
         internal INetworkUtil.CallbackDelegate? clientSubimgCallback;
+        internal INetworkUtil.CallbackDelegate? clientSyncCallback;
+        internal INetworkUtil.CallbackDelegate? clientHallwayLengthCallback;
 
         public HookHandler(WeakReference<IRNSReloaded> rnsReloadedRef, IReloadedHooks hooks) {
             this.rnsReloadedRef = rnsReloadedRef;

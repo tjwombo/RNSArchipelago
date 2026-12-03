@@ -55,8 +55,8 @@ namespace RnSArchipelago.Connection
                     new("password", TypeToProtobuildType.String, "")
                 );
 
-                hookHandler.clientApConnectCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_sync", ReceiveClientSync,
-                    [new("string", TypeToProtobuildType.String, "")]
+                hookHandler.clientSyncCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_sync", ReceiveClientSync,
+                    new NetworkArgs("protocol", TypeToProtobuildType.String, "")
                 );
             }
         }
