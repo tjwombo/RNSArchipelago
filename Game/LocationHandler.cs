@@ -61,7 +61,7 @@ namespace RnSArchipelago.Game
                     new("index", TypeToProtobuildType.U8, 0),
                     new("hallkey", TypeToProtobuildType.String, ""),
                     new("subimg", TypeToProtobuildType.U8, 0),
-                    new("seed", TypeToProtobuildType.U32, 0)
+                    new("seed", TypeToProtobuildType.F32, 0)
                 );
             }
         }

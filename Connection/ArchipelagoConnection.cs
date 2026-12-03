@@ -117,7 +117,7 @@ namespace RnSArchipelago.Connection
 
                     if (buffer.HasValue)
                     {
-                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", i, *hallkey->Get(i), *hallsubimg->Get(i), *hallseed->Get(i));
+                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", buffer.Value, i, *hallkey->Get(i), *hallsubimg->Get(i), *hallseed->Get(i));
                     }
                     else
                     {

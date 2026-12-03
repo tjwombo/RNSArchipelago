@@ -280,9 +280,27 @@ namespace RnSArchipelago.Utils
             return "";
         }
 
+        // Set the hallway value and update the buffer with that value
+        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, ref RValue? buffer, long? hallseedValue = null)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                SetHallwayValue(index, instanceValue, hallValue, hallsubimgValue, hallseedValue);
+
+                if (buffer.HasValue)
+                {
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", buffer.Value, index, hallValue, hallsubimgValue, hallseedValue.GetValueOrDefault());
+                }
+                else
+                {
+                    buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", index, hallValue, hallsubimgValue, hallseedValue.GetValueOrDefault());
+                }
+            }
+        }
+
         // Updates the hallkey, hallsubimg, and hallseed for a given index, while making sure the array has enough entries to modify that index
         // The arrays will have an extra +2, once past default length, to mock having the penultimate and ultimate hallway placed (for early shira purposes, which i dont think is a problem anymore, but keeping anyways)
-        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long? hallseedValue = null, RValue? buffer = null, bool updateBuffer = false)
+        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long? hallseedValue = null)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -326,18 +344,6 @@ namespace RnSArchipelago.Utils
                 else
                 {
                     *hallseed->Get(index) = rand.Next(); // rerandomizes hallways that haven't been visited yet on updating the route
-                }
-
-                if (updateBuffer)
-                {
-                    if (buffer.HasValue)
-                    {
-                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", index, hallValue, hallsubimgValue, hallseedValue.GetValueOrDefault());
-                    }
-                    else
-                    {
-                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", index, hallValue, hallsubimgValue, hallseedValue.GetValueOrDefault());
-                    }
                 }
             }
         }
