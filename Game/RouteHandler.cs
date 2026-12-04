@@ -360,7 +360,7 @@ namespace RnSArchipelago.Game
                 var currentHallwayPos = instanceValue["hallwayPos"]->ToInt();
                 var currentPos = instanceValue["currentPos"]->ToInt();
 
-                RValue? protobuildBuffer = null;
+                RValue protobuildBuffer = new();
 
                 // Handle the 0th position
                 if (!currentHallwayPosAware || currentHallwayPos < 0 || (currentPos <= 0 && currentHallwayPos == 0))
@@ -542,10 +542,10 @@ namespace RnSArchipelago.Game
                     }
                 }
 
-                if (protobuildBuffer.HasValue)
+                if (protobuildBuffer.Type != RValueType.Undefined)
                 {
-                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway_length", protobuildBuffer.Value, *instanceValue["hallwayNumber"]);
-                    rnsReloaded.networkUtils.sendProtocolBuffer(protobuildBuffer.Value);
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway_length", protobuildBuffer, *instanceValue["hallwayNumber"]);
+                    rnsReloaded.networkUtils.sendProtocolBuffer(protobuildBuffer);
                 }
             }
         }
@@ -597,7 +597,9 @@ namespace RnSArchipelago.Game
                 // TODO: MOVE THIS BEFORE THE ORIGINAL FUNCTION CALL, BUT NEED TO FIGURE OUT HOW TO LET CLIENT NOT CRASH ON HOST LOBBY RESTART
                 if (!conn.isHost)
                 {
-                    conn.RequestSync("ap_hallway");
+                    RValue buffer = new();
+                    conn.RequestSync("ap_hallway", rnsReloaded.FindGlobalValue("clientOwnId")->ToInt(), ref buffer);
+                    rnsReloaded.networkUtils.sendProtocolBuffer(buffer, 0);
                     return returnValue;
                 }
 

@@ -56,7 +56,8 @@ namespace RnSArchipelago.Connection
                 );
 
                 hookHandler.clientSyncCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_sync", ReceiveClientSync,
-                    new NetworkArgs("protocol", TypeToProtobuildType.String, "")
+                    new("protocol", TypeToProtobuildType.String, ""),
+                    new("clientId", TypeToProtobuildType.U8, "")
                 );
             }
         }
@@ -94,7 +95,7 @@ namespace RnSArchipelago.Connection
                 {
                     rnsReloaded.networkUtils.addProtocolToBuffer("ap_connect", *argv[0], *argv[1], config.StartUpConfig.ArchipelagoAddress, config.StartUpConfig.ArchipelagoName, config.StartUpConfig.ArchipelagoPassword);
 
-                    SendHallwayData(*argv[0]);
+                    SendHallwayData(ref *argv[0]);
 
                     HookUtil.FindElementInLayer("RunMenu_Blocker", "hallkey", out var element);
 
@@ -108,7 +109,7 @@ namespace RnSArchipelago.Connection
             return returnValue;
         }
 
-        internal unsafe void SendHallwayData(RValue? buffer = null)
+        internal unsafe void SendHallwayData(ref RValue buffer)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -126,13 +127,13 @@ namespace RnSArchipelago.Connection
                 for (var i = 0; i < hallkeyLength; i++)
                 {
 
-                    if (buffer.HasValue)
+                    if (buffer.Type != RValueType.Undefined)
                     {
-                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", buffer.Value, i, *hallkey->Get(i), *hallsubimg->Get(i), *hallseed->Get(i));
+                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", buffer, i, *hallkey->Get(i), *hallsubimg->Get(i), *hallseed->Get(i));
                     }
                     else
                     {
-                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", i, *hallkey->Get(i), *hallsubimg->Get(i), *hallseed->Get(i));
+                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", i, *hallkey->Get(i), *hallsubimg->Get(i), *hallseed->Get(i))!.Value;
                     }
                 }
             }
@@ -164,15 +165,14 @@ namespace RnSArchipelago.Connection
         }
 
         // Request host to send an ap protocol
-        internal void RequestSync(string protocol, RValue? buffer = null)
+        internal void RequestSync(string protocol, int clientId, ref RValue buffer)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                if (buffer.HasValue) {
-                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_sync", buffer.Value, protocol);
+                if (buffer.Type != RValueType.Undefined) {
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_sync", buffer, protocol, clientId);
                 } else {
-                    var newBuffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_sync", protocol)!.Value;
-                    rnsReloaded.networkUtils.sendProtocolBuffer(newBuffer, [0]);
+                    buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_sync", protocol, clientId)!.Value;
                 }
             }
         }
@@ -183,12 +183,15 @@ namespace RnSArchipelago.Connection
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded) && isHost)
             {
                 var protocol = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "protocol"])!.Value.ToString();
+                var clientId = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "clientId"])!.Value.ToInt();
+                RValue buffer = new();
                 switch(protocol)
                 {
                     case "ap_hallway":
-                        SendHallwayData();
+                        SendHallwayData(ref buffer);
                         break;
                 }
+                rnsReloaded.networkUtils.sendProtocolBuffer(buffer, clientId);
             }
 
         }

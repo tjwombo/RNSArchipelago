@@ -281,19 +281,19 @@ namespace RnSArchipelago.Utils
         }
 
         // Set the hallway value and update the buffer with that value
-        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long hallseedValue, ref RValue? buffer)
+        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long hallseedValue, ref RValue buffer)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
                 SetHallwayValue(index, instanceValue, hallValue, hallsubimgValue, hallseedValue);
 
-                if (buffer.HasValue)
+                if (buffer.Type != RValueType.Undefined)
                 {
-                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", buffer.Value, index, hallValue, hallsubimgValue, hallseedValue);
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway", buffer, index, hallValue, hallsubimgValue, hallseedValue);
                 }
                 else
                 {
-                    buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", index, hallValue, hallsubimgValue, hallseedValue);
+                    buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", index, hallValue, hallsubimgValue, hallseedValue)!.Value;
                 }
             }
         }

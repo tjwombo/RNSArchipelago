@@ -290,7 +290,6 @@ namespace RnSArchipelago.Utils
                         continue;
                     }
 
-                    logger.PrintMessage("good: " + (element != null), System.Drawing.Color.Red);
                     return;
                     
                 }
