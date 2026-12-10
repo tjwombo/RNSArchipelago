@@ -161,7 +161,7 @@ namespace RnSArchipelago.Connection
                     }
                     else
                     {
-                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", i, *notches->Get(i)->Get(0), *notches->Get(i)->Get(1), *notches->Get(i)->Get(2), *notches->Get(i)->Get(3))!.Value;
+                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_notch", i, *notches->Get(i)->Get(0), *notches->Get(i)->Get(1), *notches->Get(i)->Get(2), *notches->Get(i)->Get(3))!.Value;
                     }
                 }
             }
