@@ -49,25 +49,6 @@ namespace RnSArchipelago.Game
 
             this.inventoryHandler.AddChest += AddChestToNotch;
             this.inventoryHandler.SendGoal += SendGoal;
-
-            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
-            {
-                hookHandler.clientSubimgCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_set_subimg", KingdomUtil.SetSubimg, 
-                    new("index", TypeToProtobuildType.U8, 0),
-                    new("value", TypeToProtobuildType.U8, 0)
-                );
-
-                hookHandler.clientHallwayCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_hallway", KingdomUtil.ReceiveClientHallway,
-                    new("index", TypeToProtobuildType.U8, 0),
-                    new("hallkey", TypeToProtobuildType.String, ""),
-                    new("subimg", TypeToProtobuildType.U8, 0),
-                    new("seed", TypeToProtobuildType.U32, 0)
-                );
-
-                hookHandler.clientHallwayLengthCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_hallway_length", KingdomUtil.SetHallwayLength,
-                    new NetworkArgs("hallwayNumber", TypeToProtobuildType.U8, 0)
-                );
-            }
         }
 
         // Send the location for completing an encounter

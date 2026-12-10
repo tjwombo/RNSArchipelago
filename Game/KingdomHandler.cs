@@ -24,6 +24,34 @@ namespace RnSArchipelago.Game
             this.inventoryHandler = inventoryHandler;
             this.routeHandler = routeHandler;
             this.modConfig = modConfig;
+
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                hookHandler.clientSubimgCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_set_subimg", KingdomUtil.SetSubimg,
+                    new("index", TypeToProtobuildType.U8, 0),
+                    new("value", TypeToProtobuildType.U8, 0)
+                );
+
+                hookHandler.clientHallwayCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_hallway", KingdomUtil.ReceiveHostHallway,
+                    new("index", TypeToProtobuildType.U8, 0),
+                    new("hallkey", TypeToProtobuildType.String, ""),
+                    new("subimg", TypeToProtobuildType.U8, 0),
+                    new("seed", TypeToProtobuildType.U32, 0)
+                );
+
+                hookHandler.clientNotchCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_notch", KingdomUtil.ReceiveHostNotch,
+                    new("notchNumber", TypeToProtobuildType.U8, 0),
+                    new("type", TypeToProtobuildType.U8, 0),
+                    new("dataKey", TypeToProtobuildType.String, ""),
+                    new("seed", TypeToProtobuildType.U32, 0),
+                    new("flags", TypeToProtobuildType.U8, 0),
+                    new("subimgValue", TypeToProtobuildType.U8, -1)
+                );
+
+                hookHandler.clientHallwayLengthCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_hallway_length", KingdomUtil.SetHallwayLength,
+                    new NetworkArgs("hallwayNumber", TypeToProtobuildType.U8, 0)
+                );
+            }
         }
 
         // TODO: CANT SEEM TO ACTUALLY MODIFY THE END SCREEN KINGDOM POSITIONS

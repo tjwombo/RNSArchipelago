@@ -653,6 +653,26 @@ namespace RnSArchipelago.Game
             return returnValue;
         }
 
+        // When creating the buffer to send the client a route, append our information so that it will always be right
+        internal RValue* SendClientRoute(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
+        {
+            if (hookHandler.receiveHallsHook != null)
+            {
+                returnValue = hookHandler.receiveHallsHook.OriginalFunction(self, other, returnValue, argc, argv);
+            }
+            else
+            {
+                this.logger.PrintMessage("Unable to call client receive halls hook", System.Drawing.Color.Red);
+            }
+
+            if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded) && (rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3) && conn.isHost)
+            {
+                conn.SendHallwayData(ref *argv[0]);
+                conn.SendNotchData(ref *argv[0]);
+            }
+            return returnValue;
+        }
+
         // Stop client from overriding recieved xsubimg info
         internal RValue* StopXSubimg(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
         {

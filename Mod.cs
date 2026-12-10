@@ -156,7 +156,7 @@ namespace RnSArchipelago
                 hookHandler.AddArchipelagoOptionsToMenu(lobby, conn); // Adds the options for archipelago
 
                 hookHandler.SetupArchipelagoWebsocket(saveHandler, conn); // Creates the websocket for archipelago
-                hookHandler.SetupArchipelagoOnlineMultiplayer(conn); // Create the online multiplayer hooks
+                hookHandler.SetupArchipelagoOnlineMultiplayer(conn, routeHandler); // Create the online multiplayer hooks
 
                 hookHandler.SetupSendBattleAndChestLocations(locationHandler); // Creates the hook to send locations on encounter win and chest open
                 hookHandler.SetupArchipelagoItems(locationHandler, scoutHandler); // Creates the archipelago items and puts them in the correct chest

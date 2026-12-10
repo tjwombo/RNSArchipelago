@@ -28,6 +28,7 @@ namespace RnSArchipelago.Game
         // Route Handler
         internal IHook<ScriptDelegate>? updateBackgroundHook;
         internal IHook<ScriptDelegate>? chooseHallsHook;
+        internal IHook<ScriptDelegate>? receiveHallsHook;
         internal IHook<ScriptDelegate>? endHallsHook;
         internal IHook<ScriptDelegate>? stopXSubimgHook;
 
@@ -79,6 +80,7 @@ namespace RnSArchipelago.Game
         internal INetworkUtil.CallbackDelegate? clientSubimgCallback;
         internal INetworkUtil.CallbackDelegate? clientSyncCallback;
         internal INetworkUtil.CallbackDelegate? clientHallwayLengthCallback;
+        internal INetworkUtil.CallbackDelegate? clientNotchCallback;
 
         public HookHandler(WeakReference<IRNSReloaded> rnsReloadedRef, IReloadedHooks hooks) {
             this.rnsReloadedRef = rnsReloadedRef;
@@ -200,7 +202,7 @@ namespace RnSArchipelago.Game
         }
 
         // Set up the hooks related to multiplayer clients
-        internal void SetupArchipelagoOnlineMultiplayer(ArchipelagoConnection conn)
+        internal void SetupArchipelagoOnlineMultiplayer(ArchipelagoConnection conn, RouteHandler routeHandler)
         {
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
 
@@ -217,6 +219,14 @@ namespace RnSArchipelago.Game
             this.handleClientDisconnectHook = hooks.CreateHook<ScriptDelegate>(conn.HandleClientDisconnect, disconnectScript->Functions->Function);
             this.handleClientDisconnectHook.Activate();
             this.handleClientDisconnectHook.Enable();
+
+            // Stop client from using the data the game normally sends
+            var clientGetHallsId = rnsReloaded.ScriptFindId("scr_lobbyhost_buff_hallwaydata");
+            var clientGetHallsScript = rnsReloaded.GetScriptData(clientGetHallsId - 100000);
+            this.receiveHallsHook = hooks.CreateHook<ScriptDelegate>(routeHandler.SendClientRoute, clientGetHallsScript->Functions->Function);
+            this.receiveHallsHook.Activate();
+            this.receiveHallsHook.Enable();
+            
         }
 
         // Set up the hooks to send locations through the websocket

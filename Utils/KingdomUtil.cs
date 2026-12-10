@@ -372,7 +372,7 @@ namespace RnSArchipelago.Utils
             }
         }
 
-        internal static unsafe void SetNotchValue(int notchNumber, int type, string dataKey, int seed = 0, int flags = 0, int subimgValue = -1)
+        internal static unsafe void SetNotchValue(int notchNumber, int type, string dataKey, long seed = 0, int flags = 0, int subimgValue = -1)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -410,8 +410,9 @@ namespace RnSArchipelago.Utils
                 }
             }
         }
+
         // Update the hallway
-        internal static unsafe void ReceiveClientHallway(RValue dsmap)
+        internal static unsafe void ReceiveHostHallway(RValue dsmap)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -439,7 +440,21 @@ namespace RnSArchipelago.Utils
                 }
 
                 SetHallwayValue(index, instanceValue, hallway, subimg, seed);
-                *instanceValue["hallwayNumber"] = Math.Max(instanceValue["hallwayPos"]->ToInt(), index + 1);
+            }
+        }
+
+        internal static unsafe void ReceiveHostNotch(RValue dsmap)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                var notchNumber = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "notchNumber"])!.Value.ToInt();
+                var type = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "type"])!.Value.ToInt();
+                var dataKey = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "dataKey"])!.Value.ToString();
+                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "seed"])!.Value.ToLong();
+                var flags = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "flags"])!.Value.ToInt();
+                var subimgValue = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "subimgValue"])!.Value.ToInt();
+
+                SetNotchValue(notchNumber, type, dataKey, seed, flags, subimgValue);
 
             }
         }

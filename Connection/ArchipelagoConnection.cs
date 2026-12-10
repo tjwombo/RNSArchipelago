@@ -94,15 +94,6 @@ namespace RnSArchipelago.Connection
                 if (rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3)
                 {
                     rnsReloaded.networkUtils.addProtocolToBuffer("ap_connect", *argv[0], *argv[1], config.StartUpConfig.ArchipelagoAddress, config.StartUpConfig.ArchipelagoName, config.StartUpConfig.ArchipelagoPassword);
-
-                    SendHallwayData(ref *argv[0]);
-
-                    HookUtil.FindElementInLayer("RunMenu_Blocker", "hallkey", out var element);
-
-                    var instance = (CLayerInstanceElement*)element;
-                    RValue instanceValue = new(instance->Instance);
-
-                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway_length", *argv[0], *instanceValue["hallwayNumber"]);
                 }
             }
 
@@ -122,7 +113,7 @@ namespace RnSArchipelago.Connection
                 var hallsubimg = instanceValue["hallsubimg"];
                 var hallseed = instanceValue["hallseed"];
 
-                var hallkeyLength = hallkey->ArrayLength();
+                var hallkeyLength = instanceValue["hallwayNumber"]->ToInt();
 
                 for (var i = 0; i < hallkeyLength; i++)
                 {
@@ -134,6 +125,43 @@ namespace RnSArchipelago.Connection
                     else
                     {
                         buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", i, *hallkey->Get(i), *hallsubimg->Get(i), *hallseed->Get(i))!.Value;
+                    }
+                }
+
+                if (buffer.Type != RValueType.Undefined)
+                {
+                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_hallway_length", buffer, hallkeyLength);
+                }
+                else
+                {
+                    buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway_length", hallkeyLength)!.Value;
+                }
+                
+            }
+        }
+
+        internal unsafe void SendNotchData(ref RValue buffer)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
+
+                var instance = (CLayerInstanceElement*)element;
+                RValue instanceValue = new(instance->Instance);
+
+                var notches = instanceValue["notches"];
+                var notchNumber = instanceValue["notchNumber"];
+
+                for (var i = 0; i < notchNumber->ToInt(); i++)
+                {
+
+                    if (buffer.Type != RValueType.Undefined)
+                    {
+                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_notch", buffer, i, *notches->Get(i)->Get(0), *notches->Get(i)->Get(1), *notches->Get(i)->Get(2), *notches->Get(i)->Get(3));
+                    }
+                    else
+                    {
+                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_hallway", i, *notches->Get(i)->Get(0), *notches->Get(i)->Get(1), *notches->Get(i)->Get(2), *notches->Get(i)->Get(3))!.Value;
                     }
                 }
             }
@@ -189,6 +217,9 @@ namespace RnSArchipelago.Connection
                 {
                     case "ap_hallway":
                         SendHallwayData(ref buffer);
+                        break;
+                    case "ap_notch":
+                        SendNotchData(ref buffer);
                         break;
                 }
                 rnsReloaded.networkUtils.sendProtocolBuffer(buffer, clientId);
