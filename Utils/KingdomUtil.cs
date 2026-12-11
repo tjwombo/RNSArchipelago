@@ -281,10 +281,15 @@ namespace RnSArchipelago.Utils
         }
 
         // Set the hallway value and update the buffer with that value
-        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long hallseedValue, ref RValue buffer)
+        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, double hallseedValue, ref RValue buffer)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
+                if (hallseedValue == 0)
+                {
+                    hallseedValue = rand.Next();
+                }
+
                 SetHallwayValue(index, instanceValue, hallValue, hallsubimgValue, hallseedValue);
 
                 if (buffer.Type != RValueType.Undefined)
@@ -300,7 +305,7 @@ namespace RnSArchipelago.Utils
 
         // Updates the hallkey, hallsubimg, and hallseed for a given index, while making sure the array has enough entries to modify that index
         // The arrays will have an extra +2, once past default length, to mock having the penultimate and ultimate hallway placed (for early shira purposes, which i dont think is a problem anymore, but keeping anyways)
-        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, long hallseedValue)
+        internal static unsafe void SetHallwayValue(int index, RValue instanceValue, string hallValue, int hallsubimgValue, double hallseedValue)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -419,7 +424,7 @@ namespace RnSArchipelago.Utils
                 var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "index"])!.Value.ToInt();
                 var hallway = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "hallkey"])!.Value.ToString();
                 var subimg = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "subimg"])!.Value.ToInt();
-                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "seed"])!.Value.ToLong();
+                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "seed"])!.Value.ToDouble();
 
                 HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
 
