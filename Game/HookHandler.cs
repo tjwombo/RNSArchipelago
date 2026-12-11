@@ -226,7 +226,6 @@ namespace RnSArchipelago.Game
             this.receiveHallsHook = hooks.CreateHook<ScriptDelegate>(routeHandler.SendClientRoute, clientGetHallsScript->Functions->Function);
             this.receiveHallsHook.Activate();
             this.receiveHallsHook.Enable();
-            
         }
 
         // Set up the hooks to send locations through the websocket

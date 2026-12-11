@@ -597,9 +597,6 @@ namespace RnSArchipelago.Game
                 // TODO: MOVE THIS BEFORE THE ORIGINAL FUNCTION CALL, BUT NEED TO FIGURE OUT HOW TO LET CLIENT NOT CRASH ON HOST LOBBY RESTART
                 if (!conn.isHost)
                 {
-                    RValue buffer = new();
-                    conn.RequestSync("ap_hallway", rnsReloaded.FindGlobalValue("clientOwnId")->ToInt(), ref buffer);
-                    rnsReloaded.networkUtils.sendProtocolBuffer(buffer, 0);
                     return returnValue;
                 }
 

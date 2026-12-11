@@ -36,14 +36,14 @@ namespace RnSArchipelago.Game
                     new("index", TypeToProtobuildType.U8, 0),
                     new("hallkey", TypeToProtobuildType.String, ""),
                     new("subimg", TypeToProtobuildType.U8, 0),
-                    new("seed", TypeToProtobuildType.U32, 0)
+                    new("seed", TypeToProtobuildType.F64, 0)
                 );
 
                 hookHandler.clientNotchCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_notch", KingdomUtil.ReceiveHostNotch,
                     new("notchNumber", TypeToProtobuildType.U8, 0),
                     new("type", TypeToProtobuildType.U8, 0),
                     new("dataKey", TypeToProtobuildType.String, ""),
-                    new("seed", TypeToProtobuildType.U32, 0),
+                    new("seed", TypeToProtobuildType.F64, 0),
                     new("flags", TypeToProtobuildType.U8, 0),
                     new("subimgValue", TypeToProtobuildType.U8, -1)
                 );

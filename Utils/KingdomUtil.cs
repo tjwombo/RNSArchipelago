@@ -433,18 +433,23 @@ namespace RnSArchipelago.Utils
 
                 var hallkey = instanceValue["hallkey"];
 
-                if (hallway.ToString() == "hw_outskirts")
-                {
-                    rnsReloaded.ExecuteScript("scr_hallwayprogress_change_stage", instance->Instance, null, []);
-                    *instanceValue["stageName"] = "Kingdom\r\nOutskirts"; // TODO: MAKE SURE THIS WORKS FOR MAC, BECAUSE THIS IS APPARANTLY A WINDOWS THING AND MAKE IT BETTER
-                }
-                else if (hallway.ToString() == "hw_geode")
-                {
-                    rnsReloaded.ExecuteScript("scr_hallwayprogress_change_stage", instance->Instance, null, []);
-                    *instanceValue["stageName"] = "Crack in\r\nthe Geode";
-                }
-
                 SetHallwayValue(index, instanceValue, hallway, subimg, seed);
+
+                if (instanceValue["hallwayPos"]->ToInt() == 0 && instanceValue["currentPos"]->ToInt() <= 0)
+                {
+                    if (hallway.ToString() == "hw_outskirts")
+                    {
+                        rnsReloaded.ExecuteScript("scr_hallwayprogress_change_stage", instance->Instance, null, []);
+                        *instanceValue["stageName"] = "Kingdom\r\nOutskirts"; // TODO: MAKE SURE THIS WORKS FOR MAC, BECAUSE THIS IS APPARANTLY A WINDOWS THING AND MAKE IT BETTER
+                        *instanceValue["stageKey"] = 1;
+                    }
+                    else if (hallway.ToString() == "hw_geode")
+                    {
+                        rnsReloaded.ExecuteScript("scr_hallwayprogress_change_stage", instance->Instance, null, []);
+                        *instanceValue["stageName"] = "Crack in\r\nthe Geode";
+                        *instanceValue["stageKey"] = 9;
+                    }
+                }
             }
         }
 
