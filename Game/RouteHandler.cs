@@ -71,8 +71,6 @@ namespace RnSArchipelago.Game
         {
             if (conn.isHost)
             {
-                UpdateRouteLength();
-
                 UpdateRoute(currentHallwayPosAware);
             }
         }
@@ -346,6 +344,8 @@ namespace RnSArchipelago.Game
         {
             if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
+                UpdateRouteLength();
+
                 HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
 
                 var instance = (CLayerInstanceElement*)element;
