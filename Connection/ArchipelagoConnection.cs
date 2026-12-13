@@ -151,17 +151,17 @@ namespace RnSArchipelago.Connection
 
                 var notches = instanceValue["notches"];
                 var notchNumber = instanceValue["notchNumber"];
+                var subimg = instanceValue["xSubimg"];
 
                 for (var i = 0; i < notchNumber->ToInt(); i++)
                 {
-
                     if (buffer.Type != RValueType.Undefined)
                     {
-                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_notch", buffer, i, *notches->Get(i)->Get(0), *notches->Get(i)->Get(1), *notches->Get(i)->Get(2), *notches->Get(i)->Get(3), 0, -1);
+                        rnsReloaded.networkUtils.addProtocolToBuffer("ap_notch", buffer, i, *notches->Get(i)->Get(0), *notches->Get(i)->Get(1), *notches->Get(i)->Get(2), *notches->Get(i)->Get(3), *subimg->Get(i));
                     }
                     else
                     {
-                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_notch", i, *notches->Get(i)->Get(0), *notches->Get(i)->Get(1), *notches->Get(i)->Get(2), *notches->Get(i)->Get(3), 0, -1)!.Value;
+                        buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_notch", i, *notches->Get(i)->Get(0), *notches->Get(i)->Get(1), *notches->Get(i)->Get(2), *notches->Get(i)->Get(3), *subimg->Get(i))!.Value;
                     }
                 }
             }
