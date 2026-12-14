@@ -725,6 +725,32 @@ namespace RnSArchipelago.Game
             return returnValue;
         }
 
+        
+        internal RValue* StopChestEarlyEnd(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
+        {
+            if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                if (rnsReloaded.FindValue(self, "prevInvState")->ToInt() != 3 && hookHandler.chestEndHook != null)
+                {
+                    returnValue = hookHandler.chestEndHook.OriginalFunction(self, other, returnValue, argc, argv);
+                }
+                else
+                {
+                    this.logger.PrintMessage("Unable to chest erase table hook", System.Drawing.Color.Red);
+                }
+            }
+            else if (hookHandler.chestEndHook != null)
+            {
+                returnValue = hookHandler.chestEndHook.OriginalFunction(self, other, returnValue, argc, argv);
+            }
+            else
+            {
+                this.logger.PrintMessage("Unable to chest erase table hook", System.Drawing.Color.Red);
+            }
+
+            return returnValue;
+        }
+
         // Creates and set a new item when an AP shop item was bought
         internal RValue* RestockShop(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
         {

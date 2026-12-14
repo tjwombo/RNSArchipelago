@@ -58,6 +58,7 @@ namespace RnSArchipelago.Game
         // Location Handler
         internal IHook<ScriptDelegate>? notchCompleteHook;
         internal IHook<ScriptDelegate>? chestOpenHook;
+        internal IHook<ScriptDelegate>? chestEndHook;
         internal IHook<ScriptDelegate>? setupItemsHook;
         internal IHook<ScriptDelegate>? enableModHook;
         internal IHook<ScriptDelegate>? itemAmtHook;
@@ -202,7 +203,7 @@ namespace RnSArchipelago.Game
         }
 
         // Set up the hooks related to multiplayer clients
-        internal void SetupArchipelagoOnlineMultiplayer(ArchipelagoConnection conn, RouteHandler routeHandler)
+        internal void SetupArchipelagoOnlineMultiplayer(ArchipelagoConnection conn, RouteHandler routeHandler, LocationHandler locationHandler)
         {
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
 
@@ -226,6 +227,12 @@ namespace RnSArchipelago.Game
             this.receiveHallsHook = hooks.CreateHook<ScriptDelegate>(routeHandler.SendClientRoute, clientGetHallsScript->Functions->Function);
             this.receiveHallsHook.Activate();
             this.receiveHallsHook.Enable();
+
+            var chestEraseId = rnsReloaded.ScriptFindId("scr_itemsys_erase_loot_table");
+            var chestEraseScript = rnsReloaded.GetScriptData(chestEraseId - 100000);
+            this.chestEndHook = hooks.CreateHook<ScriptDelegate>(locationHandler.StopChestEarlyEnd, chestEraseScript->Functions->Function);
+            this.chestEndHook.Activate();
+            this.chestEndHook.Enable();
         }
 
         // Set up the hooks to send locations through the websocket
