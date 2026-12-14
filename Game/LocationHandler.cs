@@ -728,24 +728,15 @@ namespace RnSArchipelago.Game
         
         internal RValue* StopChestEarlyEnd(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
         {
-            if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            if (hookHandler.chestEndHook != null)
             {
-                if (rnsReloaded.FindValue(self, "prevInvState")->ToInt() != 3 && hookHandler.chestEndHook != null)
+                if (!this.rnsReloadedRef.TryGetTarget(out var rnsReloaded) || rnsReloaded.FindValue(self, "prevInvState")->ToInt() != 3)
                 {
                     returnValue = hookHandler.chestEndHook.OriginalFunction(self, other, returnValue, argc, argv);
                 }
-                else
-                {
-                    this.logger.PrintMessage("Unable to chest erase table hook", System.Drawing.Color.Red);
-                }
-            }
-            else if (hookHandler.chestEndHook != null)
+            } else
             {
-                returnValue = hookHandler.chestEndHook.OriginalFunction(self, other, returnValue, argc, argv);
-            }
-            else
-            {
-                this.logger.PrintMessage("Unable to chest erase table hook", System.Drawing.Color.Red);
+                this.logger.PrintMessage("Unable to call chest erase table hook", System.Drawing.Color.Red);
             }
 
             return returnValue;
