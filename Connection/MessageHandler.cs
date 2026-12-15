@@ -7,7 +7,6 @@ using Archipelago.MultiClient.Net.MessageLog.Messages;
 using Archipelago.MultiClient.Net.Packets;
 
 using Reloaded.Mod.Interfaces;
-using RnSArchipelago.Data;
 using RnSArchipelago.Game;
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
@@ -23,7 +22,6 @@ namespace RnSArchipelago.Connection
         private readonly InventoryHandler inventoryHandler;
         private readonly ScoutHandler scoutHandler;
         private readonly Config.Config modConfig;
-        private readonly SharedData data;
 
         internal readonly ConcurrentQueue<LogMessage> messages = new();
         internal static readonly ConcurrentQueue<long> messageId = new();
@@ -34,7 +32,7 @@ namespace RnSArchipelago.Connection
         internal int slot = 0;
 
         public MessageHandler(WeakReference<IRNSReloaded> rnsReloadedRef, ILogger logger, HookHandler hookHandler,
-            InventoryHandler inventoryHandler, ScoutHandler scoutHandler, Config.Config modConfig, SharedData data)
+            InventoryHandler inventoryHandler, ScoutHandler scoutHandler, Config.Config modConfig)
         {
             this.rnsReloadedRef = rnsReloadedRef;
             this.logger = logger;
@@ -42,7 +40,6 @@ namespace RnSArchipelago.Connection
             this.inventoryHandler = inventoryHandler;
             this.scoutHandler = scoutHandler;
             this.modConfig = modConfig;
-            this.data = data;
         }
 
         // Handle messages that are shown to the user
@@ -107,7 +104,7 @@ namespace RnSArchipelago.Connection
                 case ArchipelagoPacketType.RoomInfo:
                     // Save the seed so we can have a static random
                     var room = (RoomInfoPacket)packet;
-                    data.options.Set("seed", room.SeedName);
+                    inventoryHandler.playerOptions["seed"] = room.SeedName;
 
                     break;
                 case ArchipelagoPacketType.ConnectionRefused:
@@ -128,7 +125,7 @@ namespace RnSArchipelago.Connection
                         }
 
                         logger.PrintMessage(option.Key + " " + option.Value, System.Drawing.Color.DarkOrange);
-                        data.options.Set<object>(option.Key, option.Value);
+                        inventoryHandler.playerOptions[option.Key] = option.Value;
                     }
 
                     inventoryHandler.GetOptions();
@@ -155,7 +152,7 @@ namespace RnSArchipelago.Connection
                         var itemId = gameData.ItemLookup;
                         foreach (var item in itemId)
                         {
-                            data.idToItem.Set<string>(item.Value, item.Key);
+                            inventoryHandler.idToItem[item.Value] = item.Key;
                         }
                     }
 
@@ -206,7 +203,7 @@ namespace RnSArchipelago.Connection
                                     playerId = id;
                                 }
 
-                                messageToSend = messageToSend.Remove(0, data.connection.Get<string>("name")!.Length + 1);
+                                messageToSend = messageToSend.Remove(0, modConfig.StartUpConfig.ArchipelagoName.Length + 1);
                             }
 
                             typedMessage = messageToSend;

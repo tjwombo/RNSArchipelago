@@ -7,7 +7,6 @@ using Reloaded.Mod.Interfaces.Internal;
 
 using RnSArchipelago.Config;
 using RnSArchipelago.Connection;
-using RnSArchipelago.Data;
 using RnSArchipelago.Game;
 using RnSArchipelago.Utils;
 
@@ -37,8 +36,6 @@ namespace RnSArchipelago
         private ScoutHandler scoutHandler = null!;
         private ArchipelagoConnection conn = null!;
         private SaveHandler saveHandler = null!;
-
-        private readonly SharedData data = new();
 
         private string modLocation = "";
         private string modVersion = "";
@@ -104,7 +101,7 @@ namespace RnSArchipelago
 
                 LocationUtil.rnsReloadedRef = rnsReloadedRef;
 
-                inventoryHandler = new InventoryHandler(logger, data, hookHandler);
+                inventoryHandler = new InventoryHandler(logger, hookHandler);
 
                 KingdomUtil.rnsReloadedRef = rnsReloadedRef;
                 KingdomUtil.inventoryHandler = inventoryHandler;
@@ -113,7 +110,7 @@ namespace RnSArchipelago
                 saveHandler = new SaveHandler(rnsReloadedRef, logger, hookHandler);
 
                 scoutHandler = new ScoutHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler);
-                conn = new ArchipelagoConnection(rnsReloadedRef, logger, hookHandler, inventoryHandler, saveHandler, scoutHandler, this.config, data);
+                conn = new ArchipelagoConnection(rnsReloadedRef, logger, hookHandler, inventoryHandler, saveHandler, scoutHandler, this.config);
                 scoutHandler.SetConn(conn);
                 shopItemsHandler = new ShopItemsHandler(rand, logger, inventoryHandler);
                 locationHandler = new LocationHandler(rnsReloadedRef, rand, logger, hookHandler, inventoryHandler, shopItemsHandler, scoutHandler, this.config, conn);
@@ -214,17 +211,13 @@ namespace RnSArchipelago
             // If the lobby type is archipelago set up the websocket
             if (lobby != null && rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3)
             {
-                this.data.connection.Set<string>("name", lobby.ArchipelagoName);
-                this.data.connection.Set<string>("address", lobby.ArchipelagoAddress);
-                this.data.connection.Set<string>("numPlayers", $"{lobby.ArchipelagoNum}");
-                this.data.connection.Set<string>("password", lobby.ArchipelagoPassword);
-                conn.isHost = true;
-                _ = conn.StartConnection(true);
-
                 config.StartUpConfig.ArchipelagoName = lobby.ArchipelagoName;
                 config.StartUpConfig.ArchipelagoAddress = lobby.ArchipelagoAddress;
                 config.StartUpConfig.ArchipelagoPassword = lobby.ArchipelagoPassword;
                 config.Save?.Invoke();
+
+                conn.isHost = true;
+                _ = conn.StartConnection(true);
 
                 saveHandler.UnlockSaveInfo();
 

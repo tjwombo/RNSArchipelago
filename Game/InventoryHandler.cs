@@ -3,25 +3,25 @@
 using Newtonsoft.Json.Linq;
 
 using Reloaded.Mod.Interfaces;
-using RnSArchipelago.Data;
 
 namespace RnSArchipelago.Game
 {
     internal class InventoryHandler
     {
         private readonly ILogger logger;
-        private readonly SharedData data;
         private readonly HookHandler hookHandler;
 
-        public InventoryHandler(ILogger logger, SharedData data, HookHandler hookHandler)
+        public InventoryHandler(ILogger logger, HookHandler hookHandler)
         {
             this.logger = logger;
-            this.data = data;
             this.hookHandler = hookHandler;
             Reset();
         }
 
         internal int lastRecievedIndex = -1;
+
+        internal Dictionary<long, string> idToItem = [];
+        internal Dictionary<string, object> playerOptions = [];
 
         internal bool isActive;
         internal bool isKingdomSanity;
@@ -136,18 +136,18 @@ namespace RnSArchipelago.Game
         {
             isActive = true;
 
-            isKingdomSanity = data.options.Get<long>("kingdom_sanity") == 1;
-            run_type = (RunTypeSetting)data.options.Get<long>("run_type");
-            isProgressive = data.options.Get<long>("progressive_regions") == 1;
-            useKingdomOrderWithKingdomSanity = data.options.Get<long>("kingdom_sanity_kingdom_order") == 1;
-            maxKingdoms = data.options.Get<long>("max_kingdoms_per_run");
-            seed = data.options.Get<string>("seed");
+            isKingdomSanity = (long)playerOptions["kingdom_sanity"] == 1;
+            run_type = (RunTypeSetting)(long)playerOptions["run_type"];
+            isProgressive = (long)playerOptions["progressive_regions"] == 1;
+            useKingdomOrderWithKingdomSanity = (long)playerOptions["kingdom_sanity_kingdom_order"] == 1;
+            maxKingdoms = (long)playerOptions["max_kingdoms_per_run"];
+            seed = (string)playerOptions["seed"];
 
             if (!isKingdomSanity)
             {
                 AvailableKingdoms = KingdomFlags.All;
 
-                List<string> excluded_kingdoms = data.options.Get<JArray>("excluded_kingdoms")?.ToObject<List<string>>()!;
+                List<string> excluded_kingdoms = ((JArray)playerOptions["excluded_kingdoms"])?.ToObject<List<string>>()!;
 
                 foreach (var kingdom in excluded_kingdoms)
                 {
@@ -155,7 +155,7 @@ namespace RnSArchipelago.Game
                 }
             }
 
-            var kingdomOrderDict = data.options.Get<JObject>("kingdom_order")?.ToObject<Dictionary<string, int>>();
+            var kingdomOrderDict = ((JObject)playerOptions["kingdom_order"])?.ToObject<Dictionary<string, int>>();
             kingdomOrder = [];
             foreach (var entry in kingdomOrderDict!)
             {
@@ -170,32 +170,32 @@ namespace RnSArchipelago.Game
                 }
             }
 
-            isClassSanity = data.options.Get<long>("class_sanity") == 1;
+            isClassSanity = (long)playerOptions["class_sanity"] == 1;
 
             if (!isClassSanity)
             {
                 AvailableClasses = ClassFlags.All;
             }
 
-            checksPerClass = data.options.Get<JArray>("checks_per_class")?.ToObject<List<string>>()!;
+            checksPerClass = ((JArray)playerOptions["checks_per_class"])?.ToObject<List<string>>()!;
             logger.PrintMessage(string.Join(", ", checksPerClass), System.Drawing.Color.DarkOrange);
 
-            ItemSanity = (ItemSetting)data.options.Get<long>("item_sanity");
-            checksPerItemInChest = data.options.Get<long>("checks_per_item_in_chest") == 1;
+            ItemSanity = (ItemSetting)(long)playerOptions["item_sanity"];
+            checksPerItemInChest = (long)playerOptions["checks_per_item_in_chest"] == 1;
 
-            UpgradeSanity = (UpgradeSetting)data.options.Get<long>("upgrade_sanity");
+            UpgradeSanity = (UpgradeSetting)(long)playerOptions["upgrade_sanity"];
             logger.PrintMessage(UpgradeSanity.ToString(), System.Drawing.Color.DarkOrange);
 
-            PotionSanity = (PotionSetting)data.options.Get<long>("potion_sanity");
+            PotionSanity = (PotionSetting)(long)playerOptions["potion_sanity"];
             logger.PrintMessage(PotionSanity.ToString(), System.Drawing.Color.DarkOrange);
 
-            goal = (GoalSetting)data.options.Get<long>("goal_condition");
+            goal = (GoalSetting)(long)playerOptions["goal_condition"];
             logger.PrintMessage(goal.ToString(), System.Drawing.Color.DarkOrange);
 
-            shiraKills = data.options.Get<long>("shira_defeats")!;
-            witchKills = data.options.Get<long>("witch_defeats")!;
+            shiraKills = (long)playerOptions["shira_defeats"];
+            witchKills = (long)playerOptions["witch_defeats"];
 
-            shop_sanity = (ShopSetting)data.options.Get<long>("shop_sanity");
+            shop_sanity = (ShopSetting)(long)playerOptions["shop_sanity"];
             logger.PrintMessage(shop_sanity.ToString(), System.Drawing.Color.DarkOrange);
         }
 
@@ -1034,7 +1034,7 @@ namespace RnSArchipelago.Game
 
             foreach (var item in receivedItem.Items)
             {
-                var itemName = data.idToItem.Get<string>(item.Item);
+                var itemName = idToItem[item.Item];
                 if (itemName != default)
                 {
                     if (KINGDOMS.Contains(itemName))

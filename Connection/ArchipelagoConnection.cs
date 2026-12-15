@@ -5,7 +5,6 @@ using Archipelago.MultiClient.Net.Packets;
 
 using Reloaded.Mod.Interfaces;
 
-using RnSArchipelago.Data;
 using RnSArchipelago.Game;
 using RnSArchipelago.Utils;
 using RNSReloaded.Interfaces;
@@ -20,7 +19,6 @@ namespace RnSArchipelago.Connection
         private readonly HookHandler hookHandler;
         private readonly InventoryHandler inventoryHandler;
         private readonly SaveHandler saveHandler;
-        private readonly SharedData data;
         private readonly Config.Config config;
 
         internal readonly MessageHandler messageHandler;
@@ -34,17 +32,16 @@ namespace RnSArchipelago.Connection
 
         internal ArchipelagoConnection(WeakReference<IRNSReloaded> rnsReloadedRef, ILogger logger,
             HookHandler hookHandler, InventoryHandler inventoryHandler, SaveHandler saveHandler,
-            ScoutHandler scoutHandler, Config.Config config, SharedData data)
+            ScoutHandler scoutHandler, Config.Config config)
         {
             this.rnsReloadedRef = rnsReloadedRef;
             this.logger = logger;
             this.hookHandler = hookHandler;
             this.inventoryHandler = inventoryHandler;
             this.saveHandler = saveHandler;
-            this.data = data;
             this.config = config;
 
-            this.messageHandler = new MessageHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, scoutHandler, config, data);
+            this.messageHandler = new MessageHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, scoutHandler, config);
 
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -175,9 +172,9 @@ namespace RnSArchipelago.Connection
             {
                 if (rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "id"])!.Value.ToInt() == rnsReloaded.FindGlobalValue("clientOwnId")->ToInt())
                 {
-                    this.data.connection.Set<string>("address", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "address"])!.Value.ToString());
-                    this.data.connection.Set<string>("name", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "name"])!.Value.ToString());
-                    this.data.connection.Set<string>("password", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "password"])!.Value.ToString());
+                    config.StartUpConfig.ArchipelagoAddress = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "address"])!.Value.ToString();
+                    config.StartUpConfig.ArchipelagoName = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "name"])!.Value.ToString();
+                    config.StartUpConfig.ArchipelagoPassword = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "password"])!.Value.ToString();
 
                     isHost = false;
                     _ = StartConnection(true);
@@ -230,7 +227,7 @@ namespace RnSArchipelago.Connection
         // Attempt to start a connection to archipelago with the given configs
         internal async Task StartConnection(bool returnToTitle = false)
         {
-            var address = data.connection.Get<string>("address");
+            var address = config.StartUpConfig.ArchipelagoAddress;
 
             if (session == null || !session.Socket.Connected)
             {
@@ -300,11 +297,6 @@ namespace RnSArchipelago.Connection
         {
             this.inventoryHandler.Reset();
 
-            data.connection.Set<string>("name", default!);
-            data.connection.Set<string>("address", default!);
-            data.connection.Set<string>("numPlayers", default!);
-            data.connection.Set<string>("password", default!);
-
             if (this.session != null && this.session.Socket != null)
             {
                 if (this.session.Socket.Connected)
@@ -372,8 +364,8 @@ namespace RnSArchipelago.Connection
         // Attempt to join the archipelago room with the provided data
         internal void JoinRoom(RoomInfoPacket roomInfo)
         {
-            var name = this.data.connection.Get<string>("name");
-            var password = this.data.connection.Get<string>("password");
+            var name = config.StartUpConfig.ArchipelagoName;
+            var password = config.StartUpConfig.ArchipelagoPassword;
 
             var connect = new ConnectPacket();
             if (roomInfo.Password)
