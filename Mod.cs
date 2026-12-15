@@ -92,7 +92,7 @@ namespace RnSArchipelago
         public void Ready()
         {
             if (
-                this.IsReady(out var rnsReloaded, out var hooks)
+                this.IsReady(out var rnsReloaded, out _)
             )
             {
                 rand = new Random();
@@ -100,7 +100,7 @@ namespace RnSArchipelago
                 HookUtil.rnsReloadedRef = rnsReloadedRef;
                 HookUtil.logger = logger;
 
-                hookHandler = new HookHandler(rnsReloadedRef, hooks);
+                hookHandler = new HookHandler(rnsReloadedRef);
 
                 LocationUtil.rnsReloadedRef = rnsReloadedRef;
 
@@ -124,34 +124,12 @@ namespace RnSArchipelago
 
                 classHandler = new ClassHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler);
 
-
-                //TODO:  TEMP FOR QUICK ACCESS TO SHOP FOR TESTING
-                /*var outskirtsScript = rnsReloaded.GetScriptData(rnsReloaded.ScriptFindId("scr_hallwaygen_outskirts") - 100000);
-                this.outskirtsHook =
-                    hooks.CreateHook<ScriptDelegate>(this.OutskirtsDetour, outskirtsScript->Functions->Function);
-                this.outskirtsHook.Activate();
-                this.outskirtsHook.Enable();
-
-                var outskirtsScriptN = rnsReloaded.GetScriptData(rnsReloaded.ScriptFindId("scr_hallwaygen_outskirts_n") - 100000);
-                this.outskirtsNHook =
-                    hooks.CreateHook<ScriptDelegate>(this.OutskirtsDetour, outskirtsScriptN->Functions->Function);
-                this.outskirtsNHook.Activate();
-                this.outskirtsNHook.Enable();*/
-
-                // Test temp hook
-                /*var testId = rnsReloaded.ScriptFindId("scr_gamecontrol_update_adventure");
-                var testScript = rnsReloaded.GetScriptData(testId - 100000);
-                this.setItemHook = hooks.CreateHook<ScriptDelegate>(this.test, testScript->Functions->Function);
-                this.setItemHook.Activate();
-                this.setItemHook.Enable();*/
+                // TODO: Test temp hook
+                //rnsReloaded.addScriptHook("scr_gamecontrol_update_adventure", this.test, out this.setItemHook);
 
                 // TODO: FIND THIS A HOME
                 // Start the connection to archipelago
-                var menuId = rnsReloaded.ScriptFindId("scr_runmenu_main_startrun_multi");
-                var menuScript = rnsReloaded.GetScriptData(menuId - 100000);
-                this.archipelagoWebsocketHook = hooks.CreateHook<ScriptDelegate>(this.CreateArchipelagoWebsocket, menuScript->Functions->Function);
-                this.archipelagoWebsocketHook.Activate();
-                this.archipelagoWebsocketHook.Enable();
+                rnsReloaded.addScriptHook("scr_runmenu_main_startrun_multi", this.CreateArchipelagoWebsocket, out this.archipelagoWebsocketHook);
 
                 hookHandler.AddArchipelagoOptionsToMenu(lobby, conn); // Adds the options for archipelago
 
@@ -298,12 +276,9 @@ namespace RnSArchipelago
         // TODO: REMOVE Testing function to oneshot
         private void oneShot()
         {
-            if (this.IsReady(out var rnsReloaded, out var hooks))
+            if (this.IsReady(out var rnsReloaded, out _))
             {
-                var endScript = rnsReloaded.GetScriptData(rnsReloaded.ScriptFindId("scr_pattern_deal_damage_enemy_subtract") - 100000);
-                this.oneShotHook = hooks.CreateHook<ScriptDelegate>(this.killquickly, endScript->Functions->Function);
-                this.oneShotHook.Activate();
-                this.oneShotHook.Enable();
+                rnsReloaded.addScriptHook("scr_pattern_deal_damage_enemy_subtract", this.killquickly, out this.oneShotHook);
             }
         }
 
@@ -368,13 +343,9 @@ namespace RnSArchipelago
         // Sets up the hooks to randomize the player abiliteis
         private void RandomizePlayerAbilities()
         {
-            if (!this.IsReady(out var rnsReloaded, out var hooks)) return;
+            if (!this.IsReady(out var rnsReloaded, out _)) return;
 
-            var createItemId = rnsReloaded.ScriptFindId("scr_itemsys_create_item");
-            var createItemScript = rnsReloaded.GetScriptData(createItemId - 100000);
-            this.selectCharacterAbilitiesHook = hooks.CreateHook<ScriptDelegate>(this.ChooseCharacterAbilities, createItemScript->Functions->Function);
-            this.selectCharacterAbilitiesHook.Activate();
-            this.selectCharacterAbilitiesHook.Enable();
+            rnsReloaded.addScriptHook("scr_itemsys_create_item", this.ChooseCharacterAbilities, out this.selectCharacterAbilitiesHook);
         }
 
         // Randomly assign an ability of the same type from the available list of abilities

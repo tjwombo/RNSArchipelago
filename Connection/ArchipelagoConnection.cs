@@ -173,11 +173,11 @@ namespace RnSArchipelago.Connection
 
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                if (rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "id"])!.Value.ToInt() == rnsReloaded.FindGlobalValue("clientOwnId")->ToInt())
+                if (rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "id"])!.Value.ToInt() == rnsReloaded.FindGlobalValue("clientOwnId")->ToInt())
                 {
-                    this.data.connection.Set<string>("address", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "address"])!.Value.ToString());
-                    this.data.connection.Set<string>("name", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "name"])!.Value.ToString());
-                    this.data.connection.Set<string>("password", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "password"])!.Value.ToString());
+                    this.data.connection.Set<string>("address", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "address"])!.Value.ToString());
+                    this.data.connection.Set<string>("name", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "name"])!.Value.ToString());
+                    this.data.connection.Set<string>("password", rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "password"])!.Value.ToString());
 
                     isHost = false;
                     _ = StartConnection(true);
@@ -210,8 +210,8 @@ namespace RnSArchipelago.Connection
 
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded) && isHost)
             {
-                var protocol = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "protocol"])!.Value.ToString();
-                var clientId = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "clientId"])!.Value.ToInt();
+                var protocol = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "protocol"])!.Value.ToString();
+                var clientId = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "clientId"])!.Value.ToInt();
                 RValue buffer = new();
                 switch(protocol)
                 {
@@ -401,7 +401,10 @@ namespace RnSArchipelago.Connection
             CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv
         )
         {
-            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            this.logger.PrintMessage(HookUtil.PrintHook("settings", self, returnValue, argc, argv), System.Drawing.Color.Red);
+            this.logger.PrintMessage(new RValue(self).ToString(), System.Drawing.Color.Red);
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded) && 
+                (rnsReloaded.FindValue(self, "name")->ToString() == "connected to archipelago" || rnsReloaded.FindValue(self, "name")->ToString() == "disconencted - click to reconnect"))
             {
                 logger.PrintMessage("Attempting to Reconnect", System.Drawing.Color.Red);
                 StartConnection().Wait();
@@ -410,14 +413,15 @@ namespace RnSArchipelago.Connection
                 return returnValue;
             }
 
-            if (hookHandler.resetConnHook != null)
+            if (hookHandler.reconnectHook != null)
             {
-                hookHandler.resetConnHook.OriginalFunction(self, other, returnValue, argc, argv);
+                hookHandler.reconnectHook.OriginalFunction(self, other, returnValue, argc, argv);
             }
             else
             {
                 this.logger.PrintMessage("Unable to call reconnect hook", System.Drawing.Color.Red);
             }
+
             return returnValue;
         }
     }

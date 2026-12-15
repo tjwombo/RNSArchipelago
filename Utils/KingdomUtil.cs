@@ -316,7 +316,7 @@ namespace RnSArchipelago.Utils
                 {
                     var endArray = new RValue[(index + 1) - hallkeyLength + 1]; // first +1 is to turn 0-based index into length, second is to account for array_push
                     endArray[0] = *hallkey;
-                    rnsReloaded.ExecuteCodeFunction("array_push", null, null, endArray);
+                    rnsReloaded.ExecuteCodeFunction("array_push", endArray);
                 }
 
                 // Hallway icons
@@ -326,7 +326,7 @@ namespace RnSArchipelago.Utils
                 {
                     var endArray = new RValue[(index + 1) - hallsubimgLength + 1];
                     endArray[0] = *hallsubimg;
-                    rnsReloaded.ExecuteCodeFunction("array_push", null, null, endArray);
+                    rnsReloaded.ExecuteCodeFunction("array_push", endArray);
                 }
 
                 // Hallway seed
@@ -336,7 +336,7 @@ namespace RnSArchipelago.Utils
                 {
                     var endArray = new RValue[(index + 1) - hallseedLength + 1];
                     endArray[0] = *hallseed;
-                    rnsReloaded.ExecuteCodeFunction("array_push", null, null, endArray);    
+                    rnsReloaded.ExecuteCodeFunction("array_push", endArray);    
                 }
 
                 // Set the values
@@ -350,8 +350,8 @@ namespace RnSArchipelago.Utils
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "index"])!.Value.ToInt();
-                var value = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "value"])!.Value.ToInt();
+                var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value",[dsmap, "index"])!.Value.ToInt();
+                var value = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "value"])!.Value.ToInt();
 
                 HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
 
@@ -366,7 +366,7 @@ namespace RnSArchipelago.Utils
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                var hallwayNumber = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "hallwayNumber"])!.Value.ToInt();
+                var hallwayNumber = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "hallwayNumber"])!.Value.ToInt();
 
                 HookUtil.FindElementInLayer("RunMenu_Blocker", "hallkey", out var element);
 
@@ -421,10 +421,10 @@ namespace RnSArchipelago.Utils
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "index"])!.Value.ToInt();
-                var hallway = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "hallkey"])!.Value.ToString();
-                var subimg = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "subimg"])!.Value.ToInt();
-                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "seed"])!.Value.ToDouble();
+                var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "index"])!.Value.ToInt();
+                var hallway = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "hallkey"])!.Value.ToString();
+                var subimg = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "subimg"])!.Value.ToInt();
+                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "seed"])!.Value.ToDouble();
 
                 HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
 
@@ -457,12 +457,12 @@ namespace RnSArchipelago.Utils
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                var notchNumber = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "notchNumber"])!.Value.ToInt();
-                var type = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "type"])!.Value.ToInt();
-                var dataKey = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "dataKey"])!.Value.ToString();
-                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "seed"])!.Value.ToLong();
-                var flags = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "flags"])!.Value.ToInt();
-                var subimgValue = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", null, null, [dsmap, "subimgValue"])!.Value.ToInt();
+                var notchNumber = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "notchNumber"])!.Value.ToInt();
+                var type = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "type"])!.Value.ToInt();
+                var dataKey = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "dataKey"])!.Value.ToString();
+                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "seed"])!.Value.ToLong();
+                var flags = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "flags"])!.Value.ToInt();
+                var subimgValue = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "subimgValue"])!.Value.ToInt();
 
                 SetNotchValue(notchNumber, type, dataKey, seed, flags, subimgValue);
 

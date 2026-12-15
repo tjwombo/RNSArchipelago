@@ -653,14 +653,6 @@ namespace RnSArchipelago.Game
             {
                 if (argv[0]->ToString() == "lobbydisplay" && argv[2]->ToInt() == -350 && rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3)
                 {
-                    var scoreId = rnsReloaded.CodeFunctionFind("parameter_count");
-
-                    if (!scoreId.HasValue)
-                    {
-                        this.logger.PrintMessage("Could not assign reconnection hook to button", System.Drawing.Color.Red);
-                        return returnValue;
-                    }
-
                     CLayerElementBase* element;
 
                     if (conn.isHost)
@@ -668,7 +660,9 @@ namespace RnSArchipelago.Game
                         FindElement("name", "click to edit lobby settings", out element);
                     } else
                     {
-                        FindElement("funct", (scoreId.Value + 100000) + "", out element);
+                        var scr = rnsReloaded.ExecuteCodeFunction("asset_get_index", ["scr_runmenu_classic_lobbysettings"]);
+
+                        FindElement("funct", scr.Value + "", out element);
 
                         // Destroy the existing (if any) reconnect button so we can create a new one, as this function errors if we dont create the button or call the original function as a client
                         if (element != null)
@@ -678,9 +672,9 @@ namespace RnSArchipelago.Game
                             *destroyInstance["funct"] = -1;
                         }
 
-                        var spr = rnsReloaded.ExecuteCodeFunction("asset_get_index", null, null, ["spr_empty"]);
-                        rnsReloaded.ExecuteScript("scr_runmenu_make_button", self, other, ["lobbysettings", "", spr!.Value, 0, 0, -360, 1400, 110, scoreId.Value + 100000]);
-                        FindElement("funct", (scoreId.Value + 100000) + "", out element);
+                        var spr = rnsReloaded.ExecuteCodeFunction("asset_get_index", ["spr_empty"]);
+                        rnsReloaded.ExecuteScript("scr_runmenu_make_button", self, other, ["lobbysettings", "", spr!.Value, 0, 0, -360, 1400, 110, scr.Value]);
+                        FindElement("funct", scr.Value + "", out element);
                     }
 
                     RValue instance = ((CLayerInstanceElement*)element)->Instance;
@@ -708,9 +702,6 @@ namespace RnSArchipelago.Game
 
                     *instance["mouseob_height"] = 110;
                     *instance["height"] = 110;
-
-                    // Attach it to a dummy function so that we can hook it
-                    *instance["funct"] = scoreId.Value + 100000;
 
                     return returnValue;
                 }
