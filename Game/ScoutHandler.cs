@@ -4,6 +4,7 @@ using Reloaded.Mod.Interfaces;
 using RnSArchipelago.Connection;
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
+using static RnSArchipelago.Types.Enums;
 
 namespace RnSArchipelago.Game
 {
@@ -124,12 +125,12 @@ namespace RnSArchipelago.Game
 
             if (conn.session != null)
             {
-                if (inventoryHandler.ShopSanity == InventoryHandler.ShopSetting.Global)
+                if (inventoryHandler.ShopSanity == ShopSetting.Global)
                 {
                     locations = SHOP_POSITIONS.Select(x => conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, x)).ToArray();
                     shopContents["global"] = conn.session.Locations.ScoutLocationsAsync(HintCreationPolicy.None, locations).Result;
                 }
-                else if (inventoryHandler.ShopSanity == InventoryHandler.ShopSetting.Regional)
+                else if (inventoryHandler.ShopSanity == ShopSetting.Regional)
                 {
                     locations = SHOP_POSITIONS.Select(x => conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, "Scholar's Nest Shop " + x)).ToArray();
 

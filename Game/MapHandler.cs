@@ -2,7 +2,7 @@
 using RnSArchipelago.Utils;
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
-using static RnSArchipelago.Game.InventoryHandler;
+using static RnSArchipelago.Types.Enums;
 
 namespace RnSArchipelago.Game
 {
@@ -12,15 +12,15 @@ namespace RnSArchipelago.Game
         private readonly ILogger logger;
         private readonly HookHandler hookHandler;
         private readonly InventoryHandler inventoryHandler;
-        private readonly RouteHandler routeHandler;
+        private readonly HallwayHandler hallwayHandler;
 
-        internal MapHandler(WeakReference<IRNSReloaded> rnsReloadedRef, ILogger logger, HookHandler hookHandler, InventoryHandler inventoryHandler, RouteHandler routeHandler)
+        internal MapHandler(WeakReference<IRNSReloaded> rnsReloadedRef, ILogger logger, HookHandler hookHandler, InventoryHandler inventoryHandler, HallwayHandler hallwayHandler)
         {
             this.rnsReloadedRef = rnsReloadedRef;
             this.logger = logger;
             this.hookHandler = hookHandler;
             this.inventoryHandler = inventoryHandler;
-            this.routeHandler = routeHandler;
+            this.hallwayHandler = hallwayHandler;
         }
 
         internal static string GetSelectedKingdom(WeakReference<IRNSReloaded> rnsReloadedRef)
@@ -67,7 +67,7 @@ namespace RnSArchipelago.Game
             return "";
         }
 
-        private void SetRouteIconInfo(int index, CLayerElementBase* element, int activated, string desc, string title)
+        private void SetMapIconInfo(int index, CLayerElementBase* element, int activated, string desc, string title)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -84,137 +84,138 @@ namespace RnSArchipelago.Game
 
 
         // Toggle the kingdom icons on the route selection screen to only display runnable kingdoms + the pale keep for a random one
-        internal void ModifyRouteKingdomIcons(RValue* buttons, int buttonCount, CLayerElementBase* element)
+        internal void ModifyMapKingdomIcons(RValue* buttons, int buttonCount, CLayerElementBase* element)
         {
             if (buttonCount >= 6)
             {
-                routeHandler.currentKingdomGroup = "kingdom";
-                List<string> kingdoms = KingdomUtil.GetRunnableKingdoms(ref routeHandler.currentKingdomGroup);
+                hallwayHandler.currentKingdomGroup = "kingdom";
+                List<string> kingdoms = HallwayUtil.GetRunnableKingdoms(ref hallwayHandler.currentKingdomGroup);
 
                 if ((inventoryHandler.AvailableKingdoms & KingdomFlags.The_Pale_Keep) != 0)
                 {
-                    SetRouteIconInfo(0, element, 1, "The Pale Keep will be visited if possible.", "The Pale Keep");
+                    SetMapIconInfo(0, element, 1, "The Pale Keep will be visited if possible.", "The Pale Keep");
                 }
                 else
                 {
-                    SetRouteIconInfo(0, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(0, element, 0, "A route will be taken through at random.", "Random");
                 }
 
                 if (kingdoms.Contains("hw_nest"))
                 {
-                    SetRouteIconInfo(1, element, 1, "The Scholar's Nest will be visited first.", "Scholar's Nest");
+                    SetMapIconInfo(1, element, 1, "The Scholar's Nest will be visited first.", "Scholar's Nest");
                 }
                 else
                 {
-                    SetRouteIconInfo(1, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(1, element, 0, "A route will be taken through at random.", "Random");
                 }
 
                 if (kingdoms.Contains("hw_arsenal"))
                 {
-                    SetRouteIconInfo(2, element, 1, "The King's Arsenal will be visited first.", "King's Arsenal");
+                    SetMapIconInfo(2, element, 1, "The King's Arsenal will be visited first.", "King's Arsenal");
                 }
                 else
                 {
-                    SetRouteIconInfo(2, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(2, element, 0, "A route will be taken through at random.", "Random");
                 }
 
                 if (kingdoms.Contains("hw_lighthouse"))
                 {
-                    SetRouteIconInfo(3, element, 1, "The Red Darkhouse will be visited first.", "Red Darkhouse");
+                    SetMapIconInfo(3, element, 1, "The Red Darkhouse will be visited first.", "Red Darkhouse");
                 }
                 else
                 {
-                    SetRouteIconInfo(3, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(3, element, 0, "A route will be taken through at random.", "Random");
                 }
 
                 if (kingdoms.Contains("hw_streets"))
                 {
-                    SetRouteIconInfo(4, element, 1, "The Churchmouse Streets will be visited first.", "Churchmouse Streets");
+                    SetMapIconInfo(4, element, 1, "The Churchmouse Streets will be visited first.", "Churchmouse Streets");
                 }
                 else
                 {
-                    SetRouteIconInfo(4, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(4, element, 0, "A route will be taken through at random.", "Random");
                 }
 
                 if (kingdoms.Contains("hw_lakeside"))
                 {
-                    SetRouteIconInfo(5, element, 1, "The Emerald Lakeside will be visited first.", "Emerald Lakeside");
+                    SetMapIconInfo(5, element, 1, "The Emerald Lakeside will be visited first.", "Emerald Lakeside");
                 }
                 else
                 {
-                    SetRouteIconInfo(5, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(5, element, 0, "A route will be taken through at random.", "Random");
                 }
 
                 // Always disallow the extras
-                *(buttons->Get(6)) = 0;
-                *(buttons->Get(7)) = 0;
+                *buttons->Get(6) = 0;
+                *buttons->Get(7) = 0;
             }
             else if (buttonCount == 4)
             {
-                routeHandler.currentKingdomGroup = "extra";
-                List<string> kingdoms = KingdomUtil.GetRunnableKingdoms(ref routeHandler.currentKingdomGroup);
+                hallwayHandler.currentKingdomGroup = "extra";
+                List<string> kingdoms = HallwayUtil.GetRunnableKingdoms(ref hallwayHandler.currentKingdomGroup);
 
                 if ((inventoryHandler.AvailableKingdoms & KingdomFlags.Looping_Hallway) != 0)
                 {
-                    SetRouteIconInfo(0, element, 1, "The Looping Hallway will be visited if possible.", "Looping Hallway");
+                    SetMapIconInfo(0, element, 1, "The Looping Hallway will be visited if possible.", "Looping Hallway");
                 }
                 else
                 {
-                    SetRouteIconInfo(0, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(0, element, 0, "A route will be taken through at random.", "Random");
                 }
 
                 if (kingdoms.Contains("hw_sanct"))
                 {
-                    SetRouteIconInfo(1, element, 1, "The Subterra Sanctum will be visited first.", "Subterra Sanctum");
+                    SetMapIconInfo(1, element, 1, "The Subterra Sanctum will be visited first.", "Subterra Sanctum");
                 }
                 else
                 {
-                    SetRouteIconInfo(1, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(1, element, 0, "A route will be taken through at random.", "Random");
                 }
 
                 if (kingdoms.Contains("hw_depths"))
                 {
-                    SetRouteIconInfo(2, element, 1, "The Darkhouse Depths will be visited first.", "Darkhouse Depths");
+                    SetMapIconInfo(2, element, 1, "The Darkhouse Depths will be visited first.", "Darkhouse Depths");
                 }
                 else
                 {
-                    SetRouteIconInfo(2, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(2, element, 0, "A route will be taken through at random.", "Random");
                 }
 
                 if (kingdoms.Contains("hw_aurum"))
                 {
-                    SetRouteIconInfo(3, element, 1, "The Atelier Aurum will be visited first.", "Atelier Aurum");
+                    SetMapIconInfo(3, element, 1, "The Atelier Aurum will be visited first.", "Atelier Aurum");
                 }
                 else
                 {
-                    SetRouteIconInfo(3, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(3, element, 0, "A route will be taken through at random.", "Random");
                 }
             }
             else if (buttonCount == 2)
             {
                 if ((inventoryHandler.AvailableKingdoms & KingdomFlags.Kingdom_Outskirts) != 0)
                 {
-                    SetRouteIconInfo(0, element, 1, "The Kingdom Outskirts will be visited.", "Kingdom Outskirts");
-                } else
+                    SetMapIconInfo(0, element, 1, "The Kingdom Outskirts will be visited.", "Kingdom Outskirts");
+                }
+                else
                 {
-                    SetRouteIconInfo(0, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(0, element, 0, "A route will be taken through at random.", "Random");
                 }
 
                 if ((inventoryHandler.AvailableKingdoms & KingdomFlags.Crack_in_the_Geode) != 0)
                 {
-                    SetRouteIconInfo(1, element, 1, "The Crack In The Geode will be visited.", "Crack In The Geode");
+                    SetMapIconInfo(1, element, 1, "The Crack In The Geode will be visited.", "Crack In The Geode");
                 }
                 else
                 {
-                    SetRouteIconInfo(1, element, 0, "A route will be taken through at random.", "Random");
+                    SetMapIconInfo(1, element, 0, "A route will be taken through at random.", "Random");
                 }
             }
         }
 
         // If we are on the route selection screen, update it to match the available kingdoms
-        internal RValue* ModifyRouteIcons(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
+        internal RValue* ModifyMapIcons(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
         {
-            if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
                 if (hookHandler.fixChooseIconsHook != null)
                 {
@@ -222,9 +223,9 @@ namespace RnSArchipelago.Game
                 }
                 else
                 {
-                    this.logger.PrintMessage("Unable to call fix choose icons hook", System.Drawing.Color.Red);
+                    logger.PrintMessage("Unable to call fix choose icons hook", System.Drawing.Color.Red);
                 }
-                if (this.inventoryHandler.isActive)
+                if (inventoryHandler.isActive)
                 {
                     HookUtil.FindElementInLayer("ItemExtra", "buttonAvailable", out var element);
 
@@ -241,7 +242,7 @@ namespace RnSArchipelago.Game
 
                     if (routeIcons != null && routeIcons->ToString() != "unset" && buttonCount > 0)
                     {
-                        ModifyRouteKingdomIcons(routeIcons, buttonCount, element);
+                        ModifyMapKingdomIcons(routeIcons, buttonCount, element);
                         returnValue = routeIcons->Get(buttonCount - 1);
                     }
                 }
@@ -255,7 +256,7 @@ namespace RnSArchipelago.Game
                 }
                 else
                 {
-                    this.logger.PrintMessage("Unable to call fix choose icons hook", System.Drawing.Color.Red);
+                    logger.PrintMessage("Unable to call fix choose icons hook", System.Drawing.Color.Red);
                 }
             }
 

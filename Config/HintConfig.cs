@@ -1,5 +1,5 @@
 ﻿using System.ComponentModel;
-using static RnSArchipelago.Config.Config;
+using static RnSArchipelago.Types.Enums;
 
 namespace RnSArchipelago.Config
 {

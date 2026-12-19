@@ -4,14 +4,6 @@ namespace RnSArchipelago.Config;
 
 public class Config : Configurable<Config>
 {
-    public enum ItemType
-    {
-        All = 0x111,
-        Progressive_Usefull = 0x011,
-        Progressive = 0x001,
-        None = 0x000
-    }
-
     [DisplayName("Starting Configs")]
     public StartUpConfig StartUpConfig { get; set; } = new StartUpConfig();
 

@@ -387,7 +387,8 @@ namespace RnSArchipelago.Game
                                     "the looping hallway will be visited if possible.",
                                     "the kingdom outskirts will be visited first if possible.",
                                     "the crack in the geode will be visited first if possible."]);
-                            } else
+                            }
+                            else
                             {
                                 descriptions = new RValue(["a route will be taken through the kingdom at random. ",
                                     "the scholar's nest will be visited first.",
@@ -532,7 +533,7 @@ namespace RnSArchipelago.Game
 
                         *instanceValue["maxPlayers"] = ArchipelagoNum;
 
-                        *instanceValue["passwordLocked"] = (archipelagoPassSet && ArchipelagoPassword != "");
+                        *instanceValue["passwordLocked"] = archipelagoPassSet && ArchipelagoPassword != "";
 
                         // TODO: SET STARTING GOLD BASED OFF OF AMOUNT OF GOLD ITEMS, AND INCREASE CURRENT RUN GOLD WHEN RECEIVING GOLD ITEM
                         // TODO: LOOK INTO A BETTER PLACE FOR THIS TO LIVE
@@ -547,7 +548,7 @@ namespace RnSArchipelago.Game
 
                         *instanceValue["maxPlayers"] = originalNum;
 
-                        *instanceValue["passwordLocked"] = (originalPassSet && originalPass != "");
+                        *instanceValue["passwordLocked"] = originalPassSet && originalPass != "";
 
                         // Set starting gold
                         *rnsReloaded.utils.GetGlobalVar("startingGold") = 10;
@@ -658,7 +659,8 @@ namespace RnSArchipelago.Game
                     if (conn.isHost)
                     {
                         FindElement("name", "click to edit lobby settings", out element);
-                    } else
+                    }
+                    else
                     {
                         var scr = rnsReloaded.ExecuteCodeFunction("asset_get_index", ["scr_runmenu_classic_lobbysettings"]);
 

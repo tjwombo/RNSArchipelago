@@ -10,7 +10,7 @@ using Reloaded.Mod.Interfaces;
 using RnSArchipelago.Game;
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
-using static RnSArchipelago.Config.Config;
+using static RnSArchipelago.Types.Enums;
 
 namespace RnSArchipelago.Connection
 {

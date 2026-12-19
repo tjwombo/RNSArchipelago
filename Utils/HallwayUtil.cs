@@ -2,10 +2,11 @@
 using RnSArchipelago.Game;
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
+using static RnSArchipelago.Types.Enums;
 
 namespace RnSArchipelago.Utils
 {
-    internal static class KingdomUtil
+    internal static class HallwayUtil
     {
         internal static WeakReference<IRNSReloaded> rnsReloadedRef = null!;
         internal static InventoryHandler inventoryHandler = null!;
@@ -16,62 +17,169 @@ namespace RnSArchipelago.Utils
             rand = new Random(inventoryHandler?.seed?.GetHashCode() ?? default);
         }
 
+        // Get the notchname from a kingdoms full name
+        internal static string KingdomNameToHallway(string name)
+        {
+            if (name == "Kingdom Outskirts")
+            {
+                return "hw_outskirts";
+            }
+            if (name == "Scholar's Nest")
+            {
+                return "hw_nest";
+            }
+            if (name == "King's Arsenal")
+            {
+                return "hw_arsenal";
+            }
+            if (name == "Emerald Lakeside")
+            {
+                return "hw_lakeside";
+            }
+            if (name == "Churchmouse Streets")
+            {
+                return "hw_streets";
+            }
+            if (name == "Red Darkhouse")
+            {
+                return "hw_lighthouse";
+            }
+            if (name == "Crack in the Geode")
+            {
+                return "hw_geode";
+            }
+            if (name == "Darkhouse Depths")
+            {
+                return "hw_depths";
+            }
+            if (name == "Atelier Aurum")
+            {
+                return "hw_aurum";
+            }
+            if (name == "Subterra Sanctum")
+            {
+                return "hw_sanct";
+            }
+            return "";
+        }
+
+        internal static string HallwayToKingdomName(string name)
+        {
+            if (name == "hw_outskirts")
+            {
+                return "Kingdom Outskirts";
+            }
+            if (name == "hw_nest")
+            {
+                return "Scholar's Nest";
+            }
+            if (name == "hw_arsenal")
+            {
+                return "King's Arsenal";
+            }
+            if (name == "hw_lakeside")
+            {
+                return "Emerald Lakeside";
+            }
+            if (name == "hw_streets")
+            {
+                return "Churchmouse Streets";
+            }
+            if (name == "hw_lighthouse")
+            {
+                return "Red Darkhouse";
+            }
+            if (name == "hw_keep")
+            {
+                return "The Pale Keep";
+            }
+            if (name == "hw_pinnacle")
+            {
+                return "Shira";
+            }
+            if (name == "hw_geode")
+            {
+                return "Crack in the Geode";
+            }
+            if (name == "hw_depths")
+            {
+                return "Darkhouse Depths";
+            }
+            if (name == "hw_aurum")
+            {
+                return "Atelier Aurum";
+            }
+            if (name == "hw_sanct")
+            {
+                return "Subterra Sanctum";
+            }
+            if (name == "hw_darkhall")
+            {
+                return "Looping Hallway";
+            }
+            if (name == "hw_reflection")
+            {
+                return "Witch";
+            }
+            return "";
+        }
+
         // Gets the kingdoms you can visit for your run, excluding the ending hallways
         internal static List<string> GetRunnableKingdoms(ref string currentKingdomGroup)
         {
-            if (inventoryHandler.RunType == InventoryHandler.RunTypeSetting.Combined)
+            if (inventoryHandler.RunType == RunTypeSetting.Combined)
             {
-                return inventoryHandler.GetCombinedKingdomsAvailable();
+                return inventoryHandler.GetAvailableHallways();
             }
-            else if (inventoryHandler.RunType == InventoryHandler.RunTypeSetting.Kingdom)
+            else if (inventoryHandler.RunType == RunTypeSetting.Kingdom)
             {
-                return inventoryHandler.GetKingdomKingdomsAvailable();
+                return inventoryHandler.GetAvailableKingdomHallways();
             }
-            else if (inventoryHandler.RunType == InventoryHandler.RunTypeSetting.Extra)
+            else if (inventoryHandler.RunType == RunTypeSetting.Extra)
             {
-                return inventoryHandler.GetExtraKingdomsAvailable();
+                return inventoryHandler.GetAvailableExtraHallways();
             }
-            else if (inventoryHandler.RunType == InventoryHandler.RunTypeSetting.Either)
+            else if (inventoryHandler.RunType == RunTypeSetting.Either)
             {
                 List<string> kingdoms;
 
                 // Try our tab and if nothing is found go to the other tab
                 if (currentKingdomGroup == "kingdom")
                 {
-                    kingdoms = inventoryHandler.GetKingdomKingdomsAvailable();
+                    kingdoms = inventoryHandler.GetAvailableKingdomHallways();
                     if (kingdoms.Count > 0)
                     {
                         currentKingdomGroup = "kingdom";
                         return kingdoms;
                     }
-                    kingdoms = inventoryHandler.GetExtraKingdomsAvailable();
+                    kingdoms = inventoryHandler.GetAvailableExtraHallways();
                     currentKingdomGroup = "extra";
                     return kingdoms;
                 }
                 else if (currentKingdomGroup == "extra")
                 {
-                    kingdoms = inventoryHandler.GetExtraKingdomsAvailable();
+                    kingdoms = inventoryHandler.GetAvailableExtraHallways();
                     if (kingdoms.Count > 0)
                     {
                         currentKingdomGroup = "extra";
                         return kingdoms;
                     }
 
-                    kingdoms = inventoryHandler.GetKingdomKingdomsAvailable();
+                    kingdoms = inventoryHandler.GetAvailableKingdomHallways();
                     currentKingdomGroup = "kingdom";
                     return kingdoms;
                 }
                 // Otherwise default to assuming it was a kingdom tab
                 else
                 {
-                    kingdoms = inventoryHandler.GetKingdomKingdomsAvailable();
+                    kingdoms = inventoryHandler.GetAvailableKingdomHallways();
                     if (kingdoms.Count > 0)
                     {
                         currentKingdomGroup = "kingdom";
                         return kingdoms;
                     }
 
-                    kingdoms = inventoryHandler.GetExtraKingdomsAvailable();
+                    kingdoms = inventoryHandler.GetAvailableExtraHallways();
                     currentKingdomGroup = "extra";
                     return kingdoms;
                 }
@@ -83,17 +191,17 @@ namespace RnSArchipelago.Utils
         // Gets the kingdoms you can visit for your run at a given kingdom order, excluding the ending hallways
         internal static List<string> GetOrderedRunnableKingdoms(string currentKingdomGroup, int n)
         {
-            if (inventoryHandler.RunType == InventoryHandler.RunTypeSetting.Combined)
+            if (inventoryHandler.RunType == RunTypeSetting.Combined)
             {
-                return inventoryHandler.GetCombinedKingdomsAvailable(n);
+                return inventoryHandler.GetAvailableHallways(n);
             }
-            else if (inventoryHandler.RunType == InventoryHandler.RunTypeSetting.Kingdom || (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Extra && currentKingdomGroup == "kingdom"))
+            else if (inventoryHandler.RunType == RunTypeSetting.Kingdom || (inventoryHandler.run_type == RunTypeSetting.Extra && currentKingdomGroup == "kingdom"))
             {
-                return inventoryHandler.GetKingdomKingdomsAvailable(n);
+                return inventoryHandler.GetAvailableKingdomHallways(n);
             }
-            else if (inventoryHandler.RunType == InventoryHandler.RunTypeSetting.Extra || (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Extra && currentKingdomGroup == "extra"))
+            else if (inventoryHandler.RunType == RunTypeSetting.Extra || (inventoryHandler.run_type == RunTypeSetting.Extra && currentKingdomGroup == "extra"))
             {
-                return inventoryHandler.GetExtraKingdomsAvailable(n);
+                return inventoryHandler.GetAvailableExtraHallways(n);
             }
 
             return [];
@@ -125,7 +233,7 @@ namespace RnSArchipelago.Utils
                 // Assign weights for each kingdom
                 for (var i = 0; i < kingdoms.Count; i++)
                 {
-                    var kingdom = InventoryHandler.KingdomNotchToLocationName(kingdoms[i]);
+                    var kingdom = HallwayToKingdomName(kingdoms[i]);
 
                     // Add weights for each of the standard locations
                     for (var j = 0; j < locationSuffix.Length; j++)
@@ -150,9 +258,9 @@ namespace RnSArchipelago.Utils
                     }
 
                     // Chest for chest item positions
-                    for (var j = 0; j < LocationHandler.CHEST_POSITIONS.Length; j++)
+                    for (var j = 0; j < TreasuresphereHandler.CHEST_POSITIONS.Length; j++)
                     {
-                        if (locations.Contains(conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, kingdom + " Chest " + LocationHandler.CHEST_POSITIONS[j])))
+                        if (locations.Contains(conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, kingdom + " Chest " + TreasuresphereHandler.CHEST_POSITIONS[j])))
                         {
                             weights[i] += chestLocationWeight;
                             sum += chestLocationWeight;
@@ -160,9 +268,9 @@ namespace RnSArchipelago.Utils
                     }
 
                     // Check for regional shop item positions
-                    for (var j = 0; j < LocationHandler.SHOP_POSITIONS.Length; j++)
+                    for (var j = 0; j < ShopHandler.SHOP_POSITIONS.Length; j++)
                     {
-                        if (locations.Contains(conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, kingdom + " Chest " + LocationHandler.SHOP_POSITIONS[j])))
+                        if (locations.Contains(conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, kingdom + " Chest " + ShopHandler.SHOP_POSITIONS[j])))
                         {
                             weights[i] += shopLocationWeight;
                             sum += shopLocationWeight;
@@ -184,7 +292,7 @@ namespace RnSArchipelago.Utils
                             if (character != "")
                             {
 
-                                if ((inventoryHandler.Goal == InventoryHandler.GoalSetting.Shira || inventoryHandler.Goal == InventoryHandler.GoalSetting.Both) &&
+                                if ((inventoryHandler.Goal == GoalSetting.Shira || inventoryHandler.Goal == GoalSetting.Both) &&
                                     kingdom == "Shira" && inventoryHandler.shira_victories.Count < inventoryHandler.shiraKills)
                                 {
                                     if (locations.Contains(conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, "Shira - " + character)))
@@ -193,7 +301,7 @@ namespace RnSArchipelago.Utils
                                         sum += goalToKillWeight * classLocationModifier;
                                     }
                                 }
-                                else if ((inventoryHandler.Goal == InventoryHandler.GoalSetting.Witch || inventoryHandler.Goal == InventoryHandler.GoalSetting.Both) &&
+                                else if ((inventoryHandler.Goal == GoalSetting.Witch || inventoryHandler.Goal == GoalSetting.Both) &&
                                     kingdom == "Witch" && inventoryHandler.witch_victories.Count < inventoryHandler.witchKills)
                                 {
                                     if (locations.Contains(conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, "Witch - " + character)))
@@ -233,20 +341,19 @@ namespace RnSArchipelago.Utils
         }
 
         // Get what kingdom setting should be considered with the current options and items
-        internal static int GetLastTwoGrouping(string currentKingdomGroup, InventoryHandler.RunTypeSetting run_type, InventoryHandler.KingdomFlags visitableKingdoms, 
-            InventoryHandler.KingdomFlags kingdomFlag, InventoryHandler.KingdomFlags extraFlag)
+        internal static int GetLastTwoGrouping(string currentKingdomGroup, RunTypeSetting run_type, KingdomFlags visitableKingdoms, KingdomFlags kingdomFlag, KingdomFlags extraFlag)
         {
             if ((visitableKingdoms & kingdomFlag) != 0 &&
-                (run_type == InventoryHandler.RunTypeSetting.Kingdom || (run_type == InventoryHandler.RunTypeSetting.Either && currentKingdomGroup == "kingdom")))
+                (run_type == RunTypeSetting.Kingdom || (run_type == RunTypeSetting.Either && currentKingdomGroup == "kingdom")))
             {
                 return 1;
             }
             else if ((visitableKingdoms & extraFlag) != 0 &&
-                run_type == InventoryHandler.RunTypeSetting.Extra || (run_type == InventoryHandler.RunTypeSetting.Either && currentKingdomGroup == "extra"))
+                run_type == RunTypeSetting.Extra || (run_type == RunTypeSetting.Either && currentKingdomGroup == "extra"))
             {
                 return 2;
             }
-            else if (run_type == InventoryHandler.RunTypeSetting.Combined)
+            else if (run_type == RunTypeSetting.Combined)
             {
                 return 3;
             }
@@ -254,8 +361,7 @@ namespace RnSArchipelago.Utils
         }
 
         // Get the kingdom from our current items
-        internal static string GetLastTwoCombinedKingdom(ArchipelagoConnection conn, List<string> kingdoms, string selectedKingdom, InventoryHandler.KingdomFlags visitableKingdoms,
-            InventoryHandler.KingdomFlags kingdomFlag, InventoryHandler.KingdomFlags extraFlag)
+        internal static string GetLastTwoCombinedKingdom(ArchipelagoConnection conn, List<string> kingdoms, string selectedKingdom, KingdomFlags visitableKingdoms, KingdomFlags kingdomFlag, KingdomFlags extraFlag)
         {
             if ((visitableKingdoms & kingdomFlag) != 0 && (visitableKingdoms & extraFlag) != 0)
             {
@@ -265,7 +371,7 @@ namespace RnSArchipelago.Utils
                 }
                 else
                 {
-                    int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, kingdoms);
+                    int selectedIndex = HallwayUtil.GetWeightedKingdom(conn, kingdoms);
                     return kingdoms[selectedIndex];
                 }
             }

@@ -3,32 +3,137 @@ using RnSArchipelago.Connection;
 using RnSArchipelago.Utils;
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
+using static RnSArchipelago.Types.Enums;
 
 namespace RnSArchipelago.Game
 {
-    internal unsafe class RouteHandler
+    internal unsafe class HallwayHandler
     {
         private readonly WeakReference<IRNSReloaded> rnsReloadedRef;
         private readonly ILogger logger;
         private readonly HookHandler hookHandler;
         private readonly InventoryHandler inventoryHandler;
-        private readonly LocationHandler locationHandler;
         private readonly ArchipelagoConnection conn;
 
         internal string currentKingdomGroup = "";
         private string selectedKingdom = "";
 
-        internal RouteHandler(WeakReference<IRNSReloaded> rnsReloadedRef, ILogger logger, HookHandler hookHandler,
-            InventoryHandler inventoryHandler, LocationHandler locationHandler, ArchipelagoConnection conn)
+        internal HallwayHandler(WeakReference<IRNSReloaded> rnsReloadedRef, ILogger logger, HookHandler hookHandler,
+            InventoryHandler inventoryHandler, ArchipelagoConnection conn)
         {
             this.rnsReloadedRef = rnsReloadedRef;
             this.logger = logger;
             this.hookHandler = hookHandler;
             this.inventoryHandler = inventoryHandler;
-            this.locationHandler = locationHandler;
             this.conn = conn;
 
             this.inventoryHandler.UpdateHallwayOnItemRecieve += OnKingdomRecieve;
+
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+
+                hookHandler.clientHallwayCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_hallway", HallwayUtil.ReceiveHostHallway,
+                    new("index", TypeToProtobuildType.U8, 0),
+                    new("hallkey", TypeToProtobuildType.String, ""),
+                    new("subimg", TypeToProtobuildType.U8, 0),
+                    new("seed", TypeToProtobuildType.F64, 0)
+                );
+
+                hookHandler.clientHallwayLengthCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_hallway_length", HallwayUtil.SetHallwayLength,
+                    new NetworkArgs("hallwayNumber", TypeToProtobuildType.U8, 0)
+                );
+            }
+        }
+
+        // Update the background for the starting kingdom when the run starts
+        internal RValue* ChangeStartingKingdom(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
+        {
+            if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
+                var instance = ((CLayerInstanceElement*)element)->Instance;
+
+                // TODO: FIND A CALL THIS ON JOIN AFTER ITEM RECEIVING FOR HOST
+                rnsReloaded.ExecuteScript("scr_hallwayprogress_change_stage", instance, null, []);
+            }
+
+            if (hookHandler.changeStartingKingdomBackgroundScriptHook != null)
+            {
+                returnValue = hookHandler.changeStartingKingdomBackgroundScriptHook.OriginalFunction(self, other, returnValue, argc, argv);
+            }
+            else
+            {
+                this.logger.PrintMessage("Unable to call run start hook", System.Drawing.Color.Red);
+            }
+
+            return returnValue;
+        }
+
+        // TODO: CANT SEEM TO ACTUALLY MODIFY THE END SCREEN KINGDOM POSITIONS
+        internal RValue* ModifyEndScreenIcons(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                if (this.inventoryHandler.isActive)
+                {
+                    RValue a = new(self);
+                    //this.logger.PrintMessage(rnsReloaded.GetString(&a), System.Drawing.Color.DarkOrange);
+
+                    //this.logger.PrintMessage(HookUtil.PrintHook(rnsReloaded, "end", self, returnValue, argc, argv), System.Drawing.Color.DarkOrange);
+                    //this.fixEndIconsHook.Disable();
+                    HookUtil.FindLayer("RunMenu_Squares", out var layer);
+                    //this.logger.PrintMessage(layer->Elements.Count + "", System.Drawing.Color.DarkOrange);
+
+                    CLayerElementBase* hallway = layer->Elements.First;
+                    if (layer != null)
+                    {
+                        //this.logger.PrintMessage("not null: " + layer->Elements.Count, System.Drawing.Color.DarkOrange);
+                        //RValue a = new(self);
+                        //this.logger.PrintMessage(rnsReloaded.GetString(&a), System.Drawing.Color.DarkOrange);
+                        hallway = layer->Elements.First;
+                        while (hallway != null)
+                        {
+                            var instance = (CLayerInstanceElement*)hallway;
+                            RValue instanceValue = new(instance->Instance);
+
+
+                            var seed = rnsReloaded.FindValue((&instanceValue)->Object, "potY");
+                            if (seed != null && seed->ToString() != "unset")
+                            {
+                                //this.logger.PrintMessage(rnsReloaded.GetString(seed) + "", System.Drawing.Color.RebeccaPurple);
+                                //ModifyElementVariable(rnsReloaded, hallway, "potY", ModificationType.ModifyArray, [0, 400]);
+                                //this.logger.PrintMessage(rnsReloaded.GetString(seed) + "", System.Drawing.Color.RebeccaPurple);
+                                //RValue b = new(self);
+                                //this.logger.PrintMessage(rnsReloaded.GetString(&b), System.Drawing.Color.DarkOrange);
+
+                                if (hookHandler.fixEndIconsHook != null)
+                                {
+                                    returnValue = hookHandler.fixEndIconsHook.OriginalFunction(self, other, returnValue, argc, argv);
+                                }
+                                else
+                                {
+                                    this.logger.PrintMessage("Unable to call fix end icons hook", System.Drawing.Color.Red);
+                                }
+                                return returnValue;
+                            }
+                            //break;
+                            //}
+                            hallway = hallway->Next;
+                        }
+                    }
+                }
+            }
+
+            if (hookHandler.fixEndIconsHook != null)
+            {
+                returnValue = hookHandler.fixEndIconsHook.OriginalFunction(self, other, returnValue, argc, argv);
+            }
+            else
+            {
+                this.logger.PrintMessage("Unable to call fix end icons hook", System.Drawing.Color.Red);
+            }
+
+            return returnValue;
         }
 
         // Upon loading into the lobby for the first time, update the background to match the real first hallway
@@ -76,7 +181,7 @@ namespace RnSArchipelago.Game
         }
 
         // End the route early if we arent allowed to continue
-        private bool EndRouteEarly()
+        internal bool ShouldEndRouteEarly()
         {
             if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -93,7 +198,7 @@ namespace RnSArchipelago.Game
 
                 var hallkey = instanceValue["hallkey"];
 
-                var kingdoms = KingdomUtil.GetRunnableKingdoms(ref currentKingdomGroup);
+                var kingdoms = HallwayUtil.GetRunnableKingdoms(ref currentKingdomGroup);
                 var maxVisitableKingdoms = kingdoms.Count;
                 if (kingdoms.Contains("hw_outskirts"))
                 {
@@ -111,7 +216,7 @@ namespace RnSArchipelago.Game
 
                 maxVisitableKingdoms = (int)Math.Min(maxVisitableKingdoms, this.inventoryHandler.maxKingdoms);
 
-                var hallwayNumber =rnsReloaded.utils.GetGlobalVar("hallwayCurrent")->ToLong(); // 0 is Kingdom Outskirts / Crack in the Geode
+                var hallwayNumber = rnsReloaded.utils.GetGlobalVar("hallwayCurrent")->ToLong(); // 0 is Kingdom Outskirts / Crack in the Geode
 
                 if (hallwayNumber < maxVisitableKingdoms)
                 {
@@ -143,36 +248,36 @@ namespace RnSArchipelago.Game
                                 return true;
                             }
 
-                            if (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Kingdom)
+                            if (inventoryHandler.run_type == RunTypeSetting.Kingdom)
                             {
-                                if (!(inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.The_Pale_Keep) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_keep")) // Might not need the secondary condition, but keeping it as safegaurd
+                                if (!(inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.The_Pale_Keep) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_keep")) // Might not need the secondary condition, but keeping it as safegaurd
                                 {
                                     this.logger.PrintMessage("Ending route early as The Pale Keep has not been obtained", System.Drawing.Color.Red);
                                     return true;
                                 }
                             }
-                            else if (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Extra)
+                            else if (inventoryHandler.run_type == RunTypeSetting.Extra)
                             {
-                                if (!(inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.Looping_Hallway) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_darkhall"))
+                                if (!(inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.Looping_Hallway) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_darkhall"))
                                 {
                                     this.logger.PrintMessage("Ending route early as Looping Hallway has not been obtained", System.Drawing.Color.Red);
                                     return true;
                                 }
                             }
-                            else if (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Combined)
+                            else if (inventoryHandler.run_type == RunTypeSetting.Combined)
                             {
-                                if (!((inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.The_Pale_Keep) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_keep") ||
-                                    (inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.Looping_Hallway) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_darkhall")))
+                                if (!((inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.The_Pale_Keep) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_keep") ||
+                                    (inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.Looping_Hallway) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_darkhall")))
                                 {
                                     this.logger.PrintMessage("Ending route early as neither The Pale Keep nor Looping Hallway has not been obtained", System.Drawing.Color.Red);
                                     return true;
                                 }
                             }
-                            else if (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Either)
+                            else if (inventoryHandler.run_type == RunTypeSetting.Either)
                             {
                                 if (hallkey->Get(0)->ToString() == "hw_outskirts")
                                 {
-                                    if (!(inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.The_Pale_Keep) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_keep"))
+                                    if (!(inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.The_Pale_Keep) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_keep"))
                                     {
                                         this.logger.PrintMessage("Ending route early as The Pale Keep has not been obtained", System.Drawing.Color.Red);
                                         return true;
@@ -180,7 +285,7 @@ namespace RnSArchipelago.Game
                                 }
                                 else if (hallkey->Get(0)->ToString() == "hw_geode")
                                 {
-                                    if (!(inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.Looping_Hallway) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_darkhall"))
+                                    if (!(inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.Looping_Hallway) && hallkey->Get(maxVisitableKingdoms + 1)->ToString() == "hw_darkhall"))
                                     {
                                         this.logger.PrintMessage("Ending route early as Looping Hallway has not been obtained", System.Drawing.Color.Red);
                                         return true;
@@ -199,36 +304,36 @@ namespace RnSArchipelago.Game
                                 }
                             }
 
-                            if (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Kingdom)
+                            if (inventoryHandler.run_type == RunTypeSetting.Kingdom)
                             {
-                                if (!(inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.Moonlit_Pinnacle) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_pinnacle")) // Might not need the secondary condition, but keeping it as safegaurd
+                                if (!(inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.Moonlit_Pinnacle) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_pinnacle")) // Might not need the secondary condition, but keeping it as safegaurd
                                 {
                                     this.logger.PrintMessage("Ending route early as Moonlit Pinnacle has not been obtained", System.Drawing.Color.Red);
                                     return true;
                                 }
                             }
-                            else if (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Extra)
+                            else if (inventoryHandler.run_type == RunTypeSetting.Extra)
                             {
-                                if (!(inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.Reflecting_Pool) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_reflection"))
+                                if (!(inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.Reflecting_Pool) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_reflection"))
                                 {
                                     this.logger.PrintMessage("Ending route early as Reflecting Pool has not been obtained", System.Drawing.Color.Red);
                                     return true;
                                 }
                             }
-                            else if (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Combined)
+                            else if (inventoryHandler.run_type == RunTypeSetting.Combined)
                             {
-                                if (!((inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.Moonlit_Pinnacle) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_pinnacle")
-                                    || (inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.Reflecting_Pool) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_reflection")))
+                                if (!((inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.Moonlit_Pinnacle) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_pinnacle")
+                                    || (inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.Reflecting_Pool) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_reflection")))
                                 {
                                     this.logger.PrintMessage("Ending route early as neither Moonlit Pinnacle nor Reflecting Pool has not been obtained", System.Drawing.Color.Red);
                                     return true;
                                 }
                             }
-                            else if (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Either)
+                            else if (inventoryHandler.run_type == RunTypeSetting.Either)
                             {
                                 if (hallkey->Get(0)->ToString() == "hw_outskirts")
                                 {
-                                    if (!(inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.Moonlit_Pinnacle) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_pinnacle"))
+                                    if (!(inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.Moonlit_Pinnacle) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_pinnacle"))
                                     {
                                         this.logger.PrintMessage("Ending route early as Moonlit Pinnacle has not been obtained", System.Drawing.Color.Red);
                                         return true;
@@ -236,7 +341,7 @@ namespace RnSArchipelago.Game
                                 }
                                 else if (hallkey->Get(0)->ToString() == "hw_geode")
                                 {
-                                    if (!(inventoryHandler.AvailableKingdoms.HasFlag(InventoryHandler.KingdomFlags.Reflecting_Pool) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_reflection"))
+                                    if (!(inventoryHandler.AvailableKingdoms.HasFlag(KingdomFlags.Reflecting_Pool) && hallkey->Get(maxVisitableKingdoms + 2)->ToString() == "hw_reflection"))
                                     {
                                         this.logger.PrintMessage("Ending route early as Reflecting Pool has not been obtained", System.Drawing.Color.Red);
                                         return true;
@@ -266,7 +371,7 @@ namespace RnSArchipelago.Game
                 var instance = (CLayerInstanceElement*)element;
                 RValue instanceValue = new(instance->Instance);
 
-                var kingdoms = KingdomUtil.GetRunnableKingdoms(ref currentKingdomGroup);
+                var kingdoms = HallwayUtil.GetRunnableKingdoms(ref currentKingdomGroup);
                 var maxCanRun = kingdoms.Count;
                 if (kingdoms.Contains("hw_outskirts"))
                 {
@@ -288,59 +393,8 @@ namespace RnSArchipelago.Game
             }
         }
 
-        // Various functions that are needed to call before moving to the next notch
-        internal RValue* MoveNext(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
-        {
-            if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
-            {
-                if (this.inventoryHandler.isActive)
-                {
-                    HookUtil.FindElementInLayer("RunMenu_Blocker", "currentPos", out var element);
-                    if (element != null)
-                    {
-                        RValue instance = ((CLayerInstanceElement*)element)->Instance;
-                        var currentPos = instance["currentPos"]->ToLong(); // Wasn't playing well with IsEqualToNumeric
-                        var hallwayPos = instance["hallwayPos"]->ToLong();
-
-                        // Backup send location in case they disconnected during the fight
-                        // First check is to prevent shop, second is general transitions, and last is final boss
-                        if (currentPos != -1 && !(hallwayPos == this.inventoryHandler.maxKingdoms + 2 && currentPos == 0))
-                        {
-                            // TODO: Maybe disable on normal chests as it may be ideal to skip it if hinted it was useless
-                            locationHandler.CompleteNotch();
-                        }
-
-                        // Show notch map and stop joining if the first notch is an AP treasuresphere
-                        if (currentPos == 0 && hallwayPos == 0 && LocationUtil.GetLocationType((int)currentPos + 1) == LocationUtil.LocationType.SpecialChest)
-                        {
-                            *rnsReloaded.utils.GetGlobalVar("notchExHideMap") = 0;
-                            // TODO: Stop the joining message, by finding the ui that includes the difficulty and first stage and switching its state (probably)
-                        }
-                    }
-
-                    // Ends the route early if kingdom sanity is enabled, but not enough kingdoms are unlocked, or progressive kingdom count != maxKingdoms
-                    if (EndRouteEarly())
-                    {
-                        rnsReloaded.ExecuteScript("scr_hallwayprogress_make_defeat", self, other, []);
-
-                        return returnValue;
-                    }
-                }
-            }
-            if (hookHandler.endHallsHook != null)
-            {
-                returnValue = hookHandler.endHallsHook.OriginalFunction(self, other, returnValue, argc, argv);
-            }
-            else
-            {
-                this.logger.PrintMessage("Unable to call end halls hook", System.Drawing.Color.Red);
-            }
-
-            return returnValue;
-        }
-
         // Modify the route to take a route that corresponds to the kingdom order
-        internal void ModifyRoute(int maxCanRun, InventoryHandler.KingdomFlags visitableKingdoms, bool currentHallwayPosAware)
+        internal void ModifyRoute(int maxCanRun, KingdomFlags visitableKingdoms, bool currentHallwayPosAware)
         {
             if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -351,7 +405,7 @@ namespace RnSArchipelago.Game
                 var instance = (CLayerInstanceElement*)element;
                 RValue instanceValue = new(instance->Instance);
 
-                var unplacedKingdoms = KingdomUtil.GetRunnableKingdoms(ref currentKingdomGroup);
+                var unplacedKingdoms = HallwayUtil.GetRunnableKingdoms(ref currentKingdomGroup);
 
                 var hallkey = instanceValue["hallkey"];
                 var hallseed = instanceValue["hallseed"];
@@ -369,41 +423,43 @@ namespace RnSArchipelago.Game
                     if ((selectedKingdom == "hw_outskirts" && unplacedKingdoms.Contains("hw_outskirts")) ||
                         (selectedKingdom == "hw_geode" && unplacedKingdoms.Contains("hw_geode")))
                     {
-                        if (selectedKingdom == "hw_outskirts") {
-                            KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
+                        if (selectedKingdom == "hw_outskirts")
+                        {
+                            HallwayUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
                         }
                         else
                         {
-                            KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
+                            HallwayUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
                         }
                     }
                     // If we contain both, set it to the correct kingdom for the grouping if we can only visit one, otherwise weighted random
                     else if (unplacedKingdoms.Contains("hw_outskirts") && unplacedKingdoms.Contains("hw_geode"))
                     {
-                        if (inventoryHandler.run_type == InventoryHandler.RunTypeSetting.Either)
+                        if (inventoryHandler.run_type == RunTypeSetting.Either)
                         {
                             if (currentKingdomGroup == "kingdom")
                             {
-                                KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
+                                HallwayUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
                             }
                             else
                             {
-                                KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
+                                HallwayUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
                             }
-                        } else
+                        }
+                        else
                         {
-                            int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, ["hw_outskirts", "hw_geode"]);
-                            KingdomUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], selectedIndex == 0 ? 7 : 9, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
+                            int selectedIndex = HallwayUtil.GetWeightedKingdom(conn, ["hw_outskirts", "hw_geode"]);
+                            HallwayUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], selectedIndex == 0 ? 7 : 9, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
                         }
                     }
                     // Otherwise set it to the only visitble kingdom
                     else if (unplacedKingdoms.Contains("hw_outskirts"))
                     {
-                        KingdomUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
+                        HallwayUtil.SetHallwayValue(0, instanceValue, "hw_outskirts", 7, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
                     }
                     else if (unplacedKingdoms.Contains("hw_geode"))
                     {
-                        KingdomUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
+                        HallwayUtil.SetHallwayValue(0, instanceValue, "hw_geode", 9, hallseed->Get(0)->ToDouble(), ref protobuildBuffer);
                     }
 
                     // Generate the hallway data
@@ -435,13 +491,13 @@ namespace RnSArchipelago.Game
                 }
                 else if (unplacedKingdoms.Contains(selectedKingdom))
                 {
-                    KingdomUtil.SetHallwayValue(1, instanceValue, selectedKingdom, 6, hallseed->Get(1)->ToDouble(), ref protobuildBuffer);
+                    HallwayUtil.SetHallwayValue(1, instanceValue, selectedKingdom, 6, hallseed->Get(1)->ToDouble(), ref protobuildBuffer);
                     unplacedKingdoms.Remove(selectedKingdom);
                 }
                 else
                 {
-                    int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, unplacedKingdoms);
-                    KingdomUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], 6, hallseed->Get(1)->ToDouble(), ref protobuildBuffer);
+                    int selectedIndex = HallwayUtil.GetWeightedKingdom(conn, unplacedKingdoms);
+                    HallwayUtil.SetHallwayValue(1, instanceValue, unplacedKingdoms[selectedIndex], 6, hallseed->Get(1)->ToDouble(), ref protobuildBuffer);
                     unplacedKingdoms.Remove(unplacedKingdoms[selectedIndex]);
                 }
 
@@ -463,19 +519,19 @@ namespace RnSArchipelago.Game
                 // Assign the remaining kingdoms
                 for (var i = startingNewKingdomPosition; i <= maxCanRun; i++)
                 {
-                    var availibleNthKingdoms = KingdomUtil.GetOrderedRunnableKingdoms(currentKingdomGroup, i).Intersect(unplacedKingdoms).ToList();
-                    int selectedIndex = KingdomUtil.GetWeightedKingdom(conn, availibleNthKingdoms, true);
+                    var availibleNthKingdoms = HallwayUtil.GetOrderedRunnableKingdoms(currentKingdomGroup, i).Intersect(unplacedKingdoms).ToList();
+                    int selectedIndex = HallwayUtil.GetWeightedKingdom(conn, availibleNthKingdoms, true);
 
                     // Prioritize the kingdom of the correct order if there are checks remaining for that order
                     if (selectedIndex != -1)
                     {
-                        KingdomUtil.SetHallwayValue(i, instanceValue, availibleNthKingdoms[selectedIndex], 6, hallseed->Get(i)->ToDouble(), ref protobuildBuffer);
+                        HallwayUtil.SetHallwayValue(i, instanceValue, availibleNthKingdoms[selectedIndex], 6, hallseed->Get(i)->ToDouble(), ref protobuildBuffer);
                         unplacedKingdoms.Remove(availibleNthKingdoms[selectedIndex]);
                     }
                     else
                     {
-                        selectedIndex = KingdomUtil.GetWeightedKingdom(conn, unplacedKingdoms);
-                        KingdomUtil.SetHallwayValue(i, instanceValue, unplacedKingdoms[selectedIndex], 6, hallseed->Get(i)->ToDouble(), ref protobuildBuffer);
+                        selectedIndex = HallwayUtil.GetWeightedKingdom(conn, unplacedKingdoms);
+                        HallwayUtil.SetHallwayValue(i, instanceValue, unplacedKingdoms[selectedIndex], 6, hallseed->Get(i)->ToDouble(), ref protobuildBuffer);
                         unplacedKingdoms.Remove(unplacedKingdoms[selectedIndex]);
                     }
                 }
@@ -484,8 +540,7 @@ namespace RnSArchipelago.Game
                 var isProgressive = this.inventoryHandler.isProgressive;
                 if (maxCanRun == maxKingdoms && (!isProgressive || this.inventoryHandler.ProgressiveRegions >= maxKingdoms + 1))
                 {
-                    var groupping = KingdomUtil.GetLastTwoGrouping(currentKingdomGroup, this.inventoryHandler.run_type, visitableKingdoms,
-                        InventoryHandler.KingdomFlags.The_Pale_Keep, InventoryHandler.KingdomFlags.Looping_Hallway);
+                    var groupping = HallwayUtil.GetLastTwoGrouping(currentKingdomGroup, this.inventoryHandler.run_type, visitableKingdoms, KingdomFlags.The_Pale_Keep, KingdomFlags.Looping_Hallway);
 
                     if (currentHallwayPosAware && currentHallwayPos >= maxKingdoms + 1)
                     {
@@ -493,29 +548,27 @@ namespace RnSArchipelago.Game
                     }
                     else if (groupping == 1) // Options led to just kingdom
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_keep", 0, hallseed->Get(maxCanRun + 1)->ToDouble(), ref protobuildBuffer);
+                        HallwayUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_keep", 0, hallseed->Get(maxCanRun + 1)->ToDouble(), ref protobuildBuffer);
                     }
                     else if (groupping == 2) // Options led to just extra
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_darkhall", 13, hallseed->Get(maxCanRun + 1)->ToDouble(), ref protobuildBuffer);
+                        HallwayUtil.SetHallwayValue(maxCanRun + 1, instanceValue, "hw_darkhall", 13, hallseed->Get(maxCanRun + 1)->ToDouble(), ref protobuildBuffer);
                     }
                     else if (groupping == 3) // Option is combined
                     {
                         List<string> kingdoms = ["hw_keep", "hw_darkhall"];
 
-                        var kingdom = KingdomUtil.GetLastTwoCombinedKingdom(conn, kingdoms, selectedKingdom, visitableKingdoms,
-                            InventoryHandler.KingdomFlags.The_Pale_Keep, InventoryHandler.KingdomFlags.Looping_Hallway);
+                        var kingdom = HallwayUtil.GetLastTwoCombinedKingdom(conn, kingdoms, selectedKingdom, visitableKingdoms, KingdomFlags.The_Pale_Keep, KingdomFlags.Looping_Hallway);
 
                         var subimg = selectedKingdom == "hw_keep" ? 0 : 13;
 
-                        KingdomUtil.SetHallwayValue(maxCanRun + 1, instanceValue, kingdom, subimg, hallseed->Get(maxCanRun + 1)->ToDouble(), ref protobuildBuffer);
+                        HallwayUtil.SetHallwayValue(maxCanRun + 1, instanceValue, kingdom, subimg, hallseed->Get(maxCanRun + 1)->ToDouble(), ref protobuildBuffer);
                     }
                 }
 
                 if (maxCanRun == maxKingdoms && (!isProgressive || this.inventoryHandler.ProgressiveRegions >= maxKingdoms + 2))
                 {
-                    var groupping = KingdomUtil.GetLastTwoGrouping(currentKingdomGroup, this.inventoryHandler.run_type, visitableKingdoms,
-                        InventoryHandler.KingdomFlags.Moonlit_Pinnacle, InventoryHandler.KingdomFlags.Reflecting_Pool);
+                    var groupping = HallwayUtil.GetLastTwoGrouping(currentKingdomGroup, this.inventoryHandler.run_type, visitableKingdoms, KingdomFlags.Moonlit_Pinnacle, KingdomFlags.Reflecting_Pool);
 
                     if (currentHallwayPosAware && currentHallwayPos >= maxKingdoms + 2)
                     {
@@ -523,22 +576,21 @@ namespace RnSArchipelago.Game
                     }
                     else if (groupping == 1) // Options led to just kingdom
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_pinnacle", 0, hallseed->Get(maxCanRun + 2)->ToDouble(), ref protobuildBuffer);
+                        HallwayUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_pinnacle", 0, hallseed->Get(maxCanRun + 2)->ToDouble(), ref protobuildBuffer);
                     }
                     else if (groupping == 2) // Options led to just extra
                     {
-                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_reflection", 13, hallseed->Get(maxCanRun + 2)->ToDouble(), ref protobuildBuffer);
+                        HallwayUtil.SetHallwayValue(maxCanRun + 2, instanceValue, "hw_reflection", 13, hallseed->Get(maxCanRun + 2)->ToDouble(), ref protobuildBuffer);
                     }
                     else if (groupping == 3) // Option is combined
                     {
                         List<string> kingdoms = ["hw_pinnacle", "hw_reflection"];
 
-                        var kingdom = KingdomUtil.GetLastTwoCombinedKingdom(conn, kingdoms, selectedKingdom, visitableKingdoms,
-                            InventoryHandler.KingdomFlags.Moonlit_Pinnacle, InventoryHandler.KingdomFlags.Reflecting_Pool);
+                        var kingdom = HallwayUtil.GetLastTwoCombinedKingdom(conn, kingdoms, selectedKingdom, visitableKingdoms, KingdomFlags.Moonlit_Pinnacle, KingdomFlags.Reflecting_Pool);
 
                         var subimg = selectedKingdom == "hw_pinnacle" ? 0 : 13;
 
-                        KingdomUtil.SetHallwayValue(maxCanRun + 2, instanceValue, kingdom, subimg, hallseed->Get(maxCanRun + 2)->ToDouble(), ref protobuildBuffer);
+                        HallwayUtil.SetHallwayValue(maxCanRun + 2, instanceValue, kingdom, subimg, hallseed->Get(maxCanRun + 2)->ToDouble(), ref protobuildBuffer);
                     }
                 }
 
@@ -557,7 +609,7 @@ namespace RnSArchipelago.Game
 
             var visitableKingdoms = this.inventoryHandler.AvailableKingdoms;
 
-            var kingdoms = KingdomUtil.GetRunnableKingdoms(ref currentKingdomGroup);
+            var kingdoms = HallwayUtil.GetRunnableKingdoms(ref currentKingdomGroup);
             var maxCanRun = kingdoms.Count;
             if (kingdoms.Contains("hw_outskirts"))
             {
@@ -584,7 +636,7 @@ namespace RnSArchipelago.Game
         {
             if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded) && (rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3))
             {
-                
+
                 if (hookHandler.chooseHallsHook != null)
                 {
                     returnValue = hookHandler.chooseHallsHook.OriginalFunction(self, other, returnValue, argc, argv);
@@ -611,7 +663,8 @@ namespace RnSArchipelago.Game
                 else if (!mapKingdom.Equals(""))
                 {
                     selectedKingdom = mapKingdom;
-                } else
+                }
+                else
                 {
                     HookUtil.FindElementInLayer("RunMenu_Blocker", "stageNameKey", out var element);
 
@@ -622,10 +675,11 @@ namespace RnSArchipelago.Game
                     selectedKingdom = hallkey->Get(1)->ToString();
                 }
 
-                if (inventoryHandler.GetKingdomKingdomsAvailable().Contains(selectedKingdom))
+                if (inventoryHandler.GetAvailableKingdomHallways().Contains(selectedKingdom))
                 {
                     currentKingdomGroup = "kingdom";
-                } else if (inventoryHandler.GetExtraKingdomsAvailable().Contains(selectedKingdom))
+                }
+                else if (inventoryHandler.GetAvailableExtraHallways().Contains(selectedKingdom))
                 {
                     currentKingdomGroup = "extra";
                 }
@@ -637,7 +691,7 @@ namespace RnSArchipelago.Game
 
                 return returnValue;
             }
-            
+
             if (hookHandler.chooseHallsHook != null)
             {
                 returnValue = hookHandler.chooseHallsHook.OriginalFunction(self, other, returnValue, argc, argv);
@@ -667,32 +721,6 @@ namespace RnSArchipelago.Game
                 conn.SendHallwayData(ref *argv[0]);
                 conn.SendNotchData(ref *argv[0]);
             }
-            return returnValue;
-        }
-
-        // Stop client from overriding recieved xsubimg info
-        internal RValue* StopXSubimg(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
-        {
-            if (hookHandler.stopXSubimgHook != null)
-            {
-                if (conn.session == null || conn.isHost)
-                {
-                    returnValue = hookHandler.stopXSubimgHook.OriginalFunction(self, other, returnValue, argc, argv);
-                } else if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
-                {
-                    var currentPos = rnsReloaded.FindValue(self, "currentPos")->ToInt();
-
-                    if (currentPos != 0)
-                    {
-                        returnValue = hookHandler.stopXSubimgHook.OriginalFunction(self, other, returnValue, argc, argv);
-                    }
-                }
-            }
-            else
-            {
-                this.logger.PrintMessage("Unable to call xsubimg hook", System.Drawing.Color.Red);
-            }
-
             return returnValue;
         }
     }

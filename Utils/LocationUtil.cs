@@ -1,22 +1,12 @@
 ﻿using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
+using static RnSArchipelago.Types.Enums;
 
 namespace RnSArchipelago.Utils
 {
     internal unsafe static class LocationUtil
     {
        internal static WeakReference<IRNSReloaded> rnsReloadedRef = null!;
-
-       internal enum LocationType
-        {
-            Other,
-            Start,
-            Battle,
-            Boss,
-            Chest,
-            SpecialChest,
-            Shop
-        }
 
         // Get the location type of the provided notch index, default is current notch
         internal static LocationType GetLocationType(int index = -1)

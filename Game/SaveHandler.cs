@@ -30,7 +30,7 @@ namespace RnSArchipelago.Game
             }
             else
             {
-                this.logger.PrintMessage("Unable to call original unlock hook", System.Drawing.Color.Red);
+                logger.PrintMessage("Unable to call original unlock hook", System.Drawing.Color.Red);
             }
 
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))

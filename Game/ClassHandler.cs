@@ -1,5 +1,4 @@
 ﻿using Reloaded.Mod.Interfaces;
-
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
 

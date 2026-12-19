@@ -3,6 +3,8 @@
 using Newtonsoft.Json.Linq;
 
 using Reloaded.Mod.Interfaces;
+using RnSArchipelago.Utils;
+using static RnSArchipelago.Types.Enums;
 
 namespace RnSArchipelago.Game
 {
@@ -53,174 +55,17 @@ namespace RnSArchipelago.Game
         internal delegate void UpdateHallwayOnItemRecieveDelegate(bool currentHallwayPosAware = true);
         internal event UpdateHallwayOnItemRecieveDelegate? UpdateHallwayOnItemRecieve;
 
-        internal enum RunTypeSetting
-        {
-            Kingdom = 0,
-            Extra = 1,
-            Either = 2,
-            Combined = 3
-        }
-
         internal RunTypeSetting RunType => run_type;
-
-        internal enum ItemSetting
-        {
-            None = 0,
-            Itemset = 1,
-            Full = 2
-        }
 
         internal ItemSetting ItemSanity { get; set; }
 
-        internal enum UpgradeSetting
-        {
-            None = 0,
-            Simple = 1,
-            Full = 2
-        }
-
         internal UpgradeSetting UpgradeSanity { get; set; }
-
-        internal enum PotionSetting
-        {
-            None = 0,
-            Locked = 1,
-            Roulette = 2
-        }
 
         internal PotionSetting PotionSanity { get; set; }
 
-        internal enum GoalSetting
-        {
-            Shira = 1,
-            Witch = 2,
-            Both = 3
-        }
-
         internal GoalSetting Goal => goal;
 
-        internal enum ShopSetting
-        {
-            None = 0,
-            Global = 1,
-            Regional = 2
-        }
-
         internal ShopSetting ShopSanity => shop_sanity;
-
-        internal void Reset()
-        {
-            isActive = false;
-            run_type = RunTypeSetting.Kingdom;
-            AvailableKingdoms = KingdomFlags.None;
-            ProgressiveRegions = 0;
-            kingdomOrder = [];
-            AvailableClasses = ClassFlags.None;
-            checksPerClass = [];
-            availableItems = [];
-            AvailableTreasurespheres = 0;
-            ItemSanity = ItemSetting.None;
-            UpgradeSanity = UpgradeSetting.None;
-            PotionSanity = PotionSetting.None;
-            availablePotions = [];
-            goal = GoalSetting.Shira;
-            shiraKills = 0;
-            witchKills = 0;
-            shira_victories = [];
-            witch_victories = [];
-            shop_sanity = ShopSetting.None;
-        }
-
-        // Init function to get the options the user has selected
-        internal void GetOptions()
-        {
-            isActive = true;
-
-            isKingdomSanity = (long)playerOptions["kingdom_sanity"] == 1;
-            run_type = (RunTypeSetting)(long)playerOptions["run_type"];
-            isProgressive = (long)playerOptions["progressive_regions"] == 1;
-            useKingdomOrderWithKingdomSanity = (long)playerOptions["kingdom_sanity_kingdom_order"] == 1;
-            maxKingdoms = (long)playerOptions["max_kingdoms_per_run"];
-            seed = (string)playerOptions["seed"];
-
-            if (!isKingdomSanity)
-            {
-                AvailableKingdoms = KingdomFlags.All;
-
-                List<string> excluded_kingdoms = ((JArray)playerOptions["excluded_kingdoms"])?.ToObject<List<string>>()!;
-
-                foreach (var kingdom in excluded_kingdoms)
-                {
-                    AvailableKingdoms &= ~(KingdomFlags)Enum.Parse(typeof(KingdomFlags), kingdom.Replace(" ", "_").Replace("'", ""));
-                }
-            }
-
-            var kingdomOrderDict = ((JObject)playerOptions["kingdom_order"])?.ToObject<Dictionary<string, int>>();
-            kingdomOrder = [];
-            foreach (var entry in kingdomOrderDict!)
-            {
-                if (!kingdomOrder.ContainsKey(entry.Value - 1))
-                {
-                    kingdomOrder[entry.Value - 1] = [KingdomNameToNotch(entry.Key)];
-                }
-                else
-                {
-
-                    kingdomOrder[entry.Value - 1].Add(KingdomNameToNotch(entry.Key));
-                }
-            }
-
-            isClassSanity = (long)playerOptions["class_sanity"] == 1;
-
-            if (!isClassSanity)
-            {
-                AvailableClasses = ClassFlags.All;
-            }
-
-            checksPerClass = ((JArray)playerOptions["checks_per_class"])?.ToObject<List<string>>()!;
-            logger.PrintMessage(string.Join(", ", checksPerClass), System.Drawing.Color.DarkOrange);
-
-            ItemSanity = (ItemSetting)(long)playerOptions["item_sanity"];
-            checksPerItemInChest = (long)playerOptions["checks_per_item_in_chest"] == 1;
-
-            UpgradeSanity = (UpgradeSetting)(long)playerOptions["upgrade_sanity"];
-            logger.PrintMessage(UpgradeSanity.ToString(), System.Drawing.Color.DarkOrange);
-
-            PotionSanity = (PotionSetting)(long)playerOptions["potion_sanity"];
-            logger.PrintMessage(PotionSanity.ToString(), System.Drawing.Color.DarkOrange);
-
-            goal = (GoalSetting)(long)playerOptions["goal_condition"];
-            logger.PrintMessage(goal.ToString(), System.Drawing.Color.DarkOrange);
-
-            shiraKills = (long)playerOptions["shira_defeats"];
-            witchKills = (long)playerOptions["witch_defeats"];
-
-            shop_sanity = (ShopSetting)(long)playerOptions["shop_sanity"];
-            logger.PrintMessage(shop_sanity.ToString(), System.Drawing.Color.DarkOrange);
-        }
-
-        [Flags]
-        internal enum KingdomFlags
-        {
-            None = 0b00000000,
-            Kingdom_Outskirts = 0b00000001,
-            Scholars_Nest = 0b00000010,
-            Kings_Arsenal = 0b00000100,
-            Red_Darkhouse = 0b00001000,
-            Churchmouse_Streets = 0b00010000,
-            Emerald_Lakeside = 0b00100000,
-            The_Pale_Keep = 0b01000000,
-            Moonlit_Pinnacle = 0b10000000,
-            All_Base = 0b11111111,
-            Crack_in_the_Geode = 0b100000000,
-            Darkhouse_Depths = 0b1000000000,
-            Atelier_Aurum = 0b10000000000,
-            Subterra_Sanctum = 0b100000000000,
-            Looping_Hallway = 0b1000000000000,
-            Reflecting_Pool = 0b10000000000000,
-            All_Extra = 0b11111100000000,
-            All = 0b11111111111111
-        }
 
         private static readonly string[] KINGDOMS = ["Kingdom Outskirts", "Scholar's Nest", "King's Arsenal", "Red Darkhouse", "Churchmouse Streets", "Emerald Lakeside", "The Pale Keep", "Moonlit Pinnacle",
                                                     "Crack in the Geode", "Darkhouse Depths", "Atelier Aurum", "Subterra Sanctum", "Looping Hallway", "Reflecting Pool"];
@@ -228,26 +73,7 @@ namespace RnSArchipelago.Game
         internal KingdomFlags AvailableKingdoms { get; set; }
         internal int ProgressiveRegions { get; set; }
 
-        [Flags]
-        internal enum ClassFlags
-        {
-            None = 0b00000000000000,
-            Wizard = 0b00000000000001,
-            Assassin = 0b00000000000010,
-            Heavyblade = 0b00000000000100,
-            Dancer = 0b00000000001000,
-            Druid = 0b00000000010000,
-            Spellsword = 0b00000000100000,
-            Sniper = 0b00000001000000,
-            Bruiser = 0b00000010000000,
-            Defender = 0b00000100000000,
-            Ancient = 0b00001000000000,
-            Hammermaid = 0b00010000000000,
-            Pyromancer = 0b00100000000000,
-            Grenadier = 0b01000000000000,
-            Shadow = 0b10000000000000,
-            All = 0b11111111111111
-        }
+
 
         internal static readonly string[] CLASSES = ["Wizard", "Assassin", "Heavyblade", "Dancer", "Druid", "Spellsword", "Sniper", "Bruiser", "Defender", "Ancient",
                                                     "Hammermaid", "Pyromancer", "Grenadier", "Shadow"];
@@ -950,62 +776,109 @@ namespace RnSArchipelago.Game
             "Special Emerald Gem", "Special Garnet Gem", "Special Ruby Gem", "Special Sapphire Gem", "Special Opal Gem",
             "Defensive Emerald Gem", "Defensive Garnet Gem", "Defensive Ruby Gem", "Defensive Sapphire Gem", "Defensive Opal Gem"];
 
-        [Flags]
-        internal enum PrimaryUpgradeFlags
-        {
-            None = 0,
-            PrimaryEmeraldGem = 0x00001,
-            PrimaryGarnetGem = 0x00010,
-            PrimaryRubyGem = 0x00100,
-            PrimarySapphireGem = 0x01000,
-            PrimaryOpalGem = 0x10000,
-        }
+        internal UpgradeFlags AvailablePrimaryUpgrades { get; set; }
 
-        internal PrimaryUpgradeFlags AvailablePrimaryUpgrades { get; set; }
+        internal UpgradeFlags AvailableSecondaryUpgrades { get; set; }
 
-        [Flags]
-        internal enum SecondaryUpgradeFlags
-        {
-            None = 0,
-            SecondaryEmeraldGem = 0x00001,
-            SecondaryGarnetGem = 0x00010,
-            SecondaryRubyGem = 0x00100,
-            SecondarySapphireGem = 0x01000,
-            SecondaryOpalGem = 0x10000,
-        }
+        internal UpgradeFlags AvailableSpecialUpgrades { get; set; }
 
-        internal SecondaryUpgradeFlags AvailableSecondaryUpgrades { get; set; }
-
-        [Flags]
-        internal enum SpecialUpgradeFlags
-        {
-            None = 0,
-            SpecialEmeraldGem = 0x00001,
-            SpecialGarnetGem = 0x00010,
-            SpecialRubyGem = 0x00100,
-            SpecialSapphireGem = 0x01000,
-            SpecialOpalGem = 0x10000,
-        }
-
-        internal SpecialUpgradeFlags AvailableSpecialUpgrades { get; set; }
-
-        [Flags]
-        internal enum DefensiveUpgradeFlags
-        {
-            None = 0,
-            DefensiveEmeraldGem = 0x00001,
-            DefensiveGarnetGem = 0x00010,
-            DefensiveRubyGem = 0x00100,
-            DefensiveSapphireGem = 0x01000,
-            DefensiveOpalGem = 0x10000,
-        }
-
-        internal DefensiveUpgradeFlags AvailableDefensiveUpgrades { get; set; }
+        internal UpgradeFlags AvailableDefensiveUpgrades { get; set; }
 
         internal static readonly string[] POTIONS = ["Full Heal Potion", "Level Up Potion", "Regen Potion", "Essence of Spell", "Darkness Potion", "Quickening Potion", "Winged Potion",
             "Essence of Wit", "Swifthand Potion", "Fire Potion", "Strength Potion", "Gold Potion", "Luck Potion", "Essence of Steel", "Evasion Potion", "Longarm Potion", "Vitality Potion"];
 
         internal List<string> AvailablePotions => availablePotions;
+
+        internal void Reset()
+        {
+            isActive = false;
+            run_type = RunTypeSetting.Kingdom;
+            AvailableKingdoms = KingdomFlags.None;
+            ProgressiveRegions = 0;
+            kingdomOrder = [];
+            AvailableClasses = ClassFlags.None;
+            checksPerClass = [];
+            availableItems = [];
+            AvailableTreasurespheres = 0;
+            ItemSanity = ItemSetting.None;
+            UpgradeSanity = UpgradeSetting.None;
+            PotionSanity = PotionSetting.None;
+            availablePotions = [];
+            goal = GoalSetting.Shira;
+            shiraKills = 0;
+            witchKills = 0;
+            shira_victories = [];
+            witch_victories = [];
+            shop_sanity = ShopSetting.None;
+        }
+
+        // Init function to get the options the user has selected
+        internal void GetOptions()
+        {
+            isActive = true;
+
+            isKingdomSanity = (long)playerOptions["kingdom_sanity"] == 1;
+            run_type = (RunTypeSetting)(long)playerOptions["run_type"];
+            isProgressive = (long)playerOptions["progressive_regions"] == 1;
+            useKingdomOrderWithKingdomSanity = (long)playerOptions["kingdom_sanity_kingdom_order"] == 1;
+            maxKingdoms = (long)playerOptions["max_kingdoms_per_run"];
+            seed = (string)playerOptions["seed"];
+
+            if (!isKingdomSanity)
+            {
+                AvailableKingdoms = KingdomFlags.All;
+
+                List<string> excluded_kingdoms = ((JArray)playerOptions["excluded_kingdoms"])?.ToObject<List<string>>()!;
+
+                foreach (var kingdom in excluded_kingdoms)
+                {
+                    AvailableKingdoms &= ~(KingdomFlags)Enum.Parse(typeof(KingdomFlags), kingdom.Replace(" ", "_").Replace("'", ""));
+                }
+            }
+
+            var kingdomOrderDict = ((JObject)playerOptions["kingdom_order"])?.ToObject<Dictionary<string, int>>();
+            kingdomOrder = [];
+            foreach (var entry in kingdomOrderDict!)
+            {
+                if (!kingdomOrder.ContainsKey(entry.Value - 1))
+                {
+                    kingdomOrder[entry.Value - 1] = [HallwayUtil.KingdomNameToHallway(entry.Key)];
+                }
+                else
+                {
+
+                    kingdomOrder[entry.Value - 1].Add(HallwayUtil.KingdomNameToHallway(entry.Key));
+                }
+            }
+
+            isClassSanity = (long)playerOptions["class_sanity"] == 1;
+
+            if (!isClassSanity)
+            {
+                AvailableClasses = ClassFlags.All;
+            }
+
+            checksPerClass = ((JArray)playerOptions["checks_per_class"])?.ToObject<List<string>>()!;
+            logger.PrintMessage(string.Join(", ", checksPerClass), System.Drawing.Color.DarkOrange);
+
+            ItemSanity = (ItemSetting)(long)playerOptions["item_sanity"];
+            checksPerItemInChest = (long)playerOptions["checks_per_item_in_chest"] == 1;
+
+            UpgradeSanity = (UpgradeSetting)(long)playerOptions["upgrade_sanity"];
+            logger.PrintMessage(UpgradeSanity.ToString(), System.Drawing.Color.DarkOrange);
+
+            PotionSanity = (PotionSetting)(long)playerOptions["potion_sanity"];
+            logger.PrintMessage(PotionSanity.ToString(), System.Drawing.Color.DarkOrange);
+
+            goal = (GoalSetting)(long)playerOptions["goal_condition"];
+            logger.PrintMessage(goal.ToString(), System.Drawing.Color.DarkOrange);
+
+            shiraKills = (long)playerOptions["shira_defeats"];
+            witchKills = (long)playerOptions["witch_defeats"];
+
+            shop_sanity = (ShopSetting)(long)playerOptions["shop_sanity"];
+            logger.PrintMessage(shop_sanity.ToString(), System.Drawing.Color.DarkOrange);
+        }
 
         // Handle receiving kingdom related items
         internal void ReceiveItem(ReceivedItemsPacket receivedItem)
@@ -1074,38 +947,38 @@ namespace RnSArchipelago.Game
                         {
                             if (enumName.Contains("Emerald"))
                             {
-                                AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | PrimaryUpgradeFlags.PrimaryEmeraldGem;
-                                AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | SecondaryUpgradeFlags.SecondaryEmeraldGem;
-                                AvailableSpecialUpgrades = AvailableSpecialUpgrades | SpecialUpgradeFlags.SpecialEmeraldGem;
-                                AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | DefensiveUpgradeFlags.DefensiveEmeraldGem;
+                                AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | UpgradeFlags.EmeraldGem;
+                                AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | UpgradeFlags.EmeraldGem;
+                                AvailableSpecialUpgrades = AvailableSpecialUpgrades | UpgradeFlags.EmeraldGem;
+                                AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | UpgradeFlags.EmeraldGem;
                             }
                             else if (enumName.Contains("Garnet"))
                             {
-                                AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | PrimaryUpgradeFlags.PrimaryGarnetGem;
-                                AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | SecondaryUpgradeFlags.SecondaryGarnetGem;
-                                AvailableSpecialUpgrades = AvailableSpecialUpgrades | SpecialUpgradeFlags.SpecialGarnetGem;
-                                AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | DefensiveUpgradeFlags.DefensiveGarnetGem;
+                                AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | UpgradeFlags.GarnetGem;
+                                AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | UpgradeFlags.GarnetGem;
+                                AvailableSpecialUpgrades = AvailableSpecialUpgrades | UpgradeFlags.GarnetGem;
+                                AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | UpgradeFlags.GarnetGem;
                             }
                             else if (enumName.Contains("Ruby"))
                             {
-                                AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | PrimaryUpgradeFlags.PrimaryRubyGem;
-                                AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | SecondaryUpgradeFlags.SecondaryRubyGem;
-                                AvailableSpecialUpgrades = AvailableSpecialUpgrades | SpecialUpgradeFlags.SpecialRubyGem;
-                                AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | DefensiveUpgradeFlags.DefensiveRubyGem;
+                                AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | UpgradeFlags.RubyGem;
+                                AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | UpgradeFlags.RubyGem;
+                                AvailableSpecialUpgrades = AvailableSpecialUpgrades | UpgradeFlags.RubyGem;
+                                AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | UpgradeFlags.RubyGem;
                             }
                             else if (enumName.Contains("Sapphire"))
                             {
-                                AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | PrimaryUpgradeFlags.PrimarySapphireGem;
-                                AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | SecondaryUpgradeFlags.SecondarySapphireGem;
-                                AvailableSpecialUpgrades = AvailableSpecialUpgrades | SpecialUpgradeFlags.SpecialSapphireGem;
-                                AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | DefensiveUpgradeFlags.DefensiveSapphireGem;
+                                AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | UpgradeFlags.SapphireGem;
+                                AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | UpgradeFlags.SapphireGem;
+                                AvailableSpecialUpgrades = AvailableSpecialUpgrades | UpgradeFlags.SapphireGem;
+                                AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | UpgradeFlags.SapphireGem;
                             }
                             else if (enumName.Contains("Opal"))
                             {
-                                AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | PrimaryUpgradeFlags.PrimaryOpalGem;
-                                AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | SecondaryUpgradeFlags.SecondaryOpalGem;
-                                AvailableSpecialUpgrades = AvailableSpecialUpgrades | SpecialUpgradeFlags.SpecialOpalGem;
-                                AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | DefensiveUpgradeFlags.DefensiveOpalGem;
+                                AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | UpgradeFlags.OpalGem;
+                                AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | UpgradeFlags.OpalGem;
+                                AvailableSpecialUpgrades = AvailableSpecialUpgrades | UpgradeFlags.OpalGem;
+                                AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | UpgradeFlags.OpalGem;
                             }
                             updatedPrimaryUpgrades = true;
                             updatedSecondaryUpgrades = true;
@@ -1114,22 +987,22 @@ namespace RnSArchipelago.Game
                         }
                         else if (enumName.Contains("Primary"))
                         {
-                            AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | (PrimaryUpgradeFlags)Enum.Parse(typeof(PrimaryUpgradeFlags), enumName);
+                            AvailablePrimaryUpgrades = AvailablePrimaryUpgrades | (UpgradeFlags)Enum.Parse(typeof(UpgradeFlags), enumName.Substring("Primary".Length));
                             updatedPrimaryUpgrades = true;
                         }
                         else if (enumName.Contains("Secondary"))
                         {
-                            AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | (SecondaryUpgradeFlags)Enum.Parse(typeof(SecondaryUpgradeFlags), enumName);
+                            AvailableSecondaryUpgrades = AvailableSecondaryUpgrades | (UpgradeFlags)Enum.Parse(typeof(UpgradeFlags), enumName.Substring("Secondary".Length));
                             updatedSecondaryUpgrades = true;
                         }
                         else if (enumName.Contains("Special"))
                         {
-                            AvailableSpecialUpgrades = AvailableSpecialUpgrades | (SpecialUpgradeFlags)Enum.Parse(typeof(SpecialUpgradeFlags), enumName);
+                            AvailableSpecialUpgrades = AvailableSpecialUpgrades | (UpgradeFlags)Enum.Parse(typeof(UpgradeFlags), enumName.Substring("Special".Length));
                             updatedSpecialUpgrades = true;
                         }
                         else if (enumName.Contains("Defensive"))
                         {
-                            AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | (DefensiveUpgradeFlags)Enum.Parse(typeof(DefensiveUpgradeFlags), enumName);
+                            AvailableDefensiveUpgrades = AvailableDefensiveUpgrades | (UpgradeFlags)Enum.Parse(typeof(UpgradeFlags), enumName.Substring("Defensive".Length));
                             updatedDefensiveUpgrades = true;
                         }
                     }
@@ -1266,114 +1139,7 @@ namespace RnSArchipelago.Game
             return false;
         }
 
-        // Get the notchname from a kingdoms full name
-        internal static string KingdomNameToNotch(string name)
-        {
-            if (name == "Kingdom Outskirts")
-            {
-                return "hw_outskirts";
-            }
-            if (name == "Scholar's Nest")
-            {
-                return "hw_nest";
-            }
-            if (name == "King's Arsenal")
-            {
-                return "hw_arsenal";
-            }
-            if (name == "Emerald Lakeside")
-            {
-                return "hw_lakeside";
-            }
-            if (name == "Churchmouse Streets")
-            {
-                return "hw_streets";
-            }
-            if (name == "Red Darkhouse")
-            {
-                return "hw_lighthouse";
-            }
-            if (name == "Crack in the Geode")
-            {
-                return "hw_geode";
-            }
-            if (name == "Darkhouse Depths")
-            {
-                return "hw_depths";
-            }
-            if (name == "Atelier Aurum")
-            {
-                return "hw_aurum";
-            }
-            if (name == "Subterra Sanctum")
-            {
-                return "hw_sanct";
-            }
-            return "";
-        }
-
-        internal static string KingdomNotchToLocationName(string name)
-        {
-            if (name == "hw_outskirts")
-            {
-                return "Kingdom Outskirts";
-            }
-            if (name == "hw_nest")
-            {
-                return "Scholar's Nest";
-            }
-            if (name == "hw_arsenal")
-            {
-                return "King's Arsenal";
-            }
-            if (name == "hw_lakeside")
-            {
-                return "Emerald Lakeside";
-            }
-            if (name == "hw_streets")
-            {
-                return "Churchmouse Streets";
-            }
-            if (name == "hw_lighthouse")
-            {
-                return "Red Darkhouse";
-            }
-            if (name == "hw_keep")
-            {
-                return "The Pale Keep";
-            }
-            if (name == "hw_pinnacle")
-            {
-                return "Shira";
-            }
-            if (name == "hw_geode")
-            {
-                return "Crack in the Geode";
-            }
-            if (name == "hw_depths")
-            {
-                return "Darkhouse Depths";
-            }
-            if (name == "hw_aurum")
-            {
-                return "Atelier Aurum";
-            }
-            if (name == "hw_sanct")
-            {
-                return "Subterra Sanctum";
-            }
-            if (name == "hw_darkhall")
-            {
-                return "Looping Hallway";
-            }
-            if (name == "hw_reflection")
-            {
-                return "Witch";
-            }
-            return "";
-        }
-
-        internal List<string> GetKingdomKingdomsAvailable(int n = 5)
+        internal List<string> GetAvailableKingdomHallways(int n = 5)
         {
             var kingdoms = new List<string>();
 
@@ -1457,7 +1223,7 @@ namespace RnSArchipelago.Game
             return kingdoms;
         }
 
-        internal List<string> GetExtraKingdomsAvailable(int n = 3)
+        internal List<string> GetAvailableExtraHallways(int n = 3)
         {
             var kingdoms = new List<string>();
 
@@ -1524,7 +1290,7 @@ namespace RnSArchipelago.Game
             return kingdoms;
         }
 
-        internal List<string> GetCombinedKingdomsAvailable(int n = 8)
+        internal List<string> GetAvailableHallways(int n = 8)
         {
             var kingdoms = new List<string>();
 

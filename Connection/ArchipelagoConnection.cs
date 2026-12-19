@@ -4,7 +4,6 @@ using Archipelago.MultiClient.Net.Models;
 using Archipelago.MultiClient.Net.Packets;
 
 using Reloaded.Mod.Interfaces;
-
 using RnSArchipelago.Game;
 using RnSArchipelago.Utils;
 using RNSReloaded.Interfaces;
@@ -57,6 +56,14 @@ namespace RnSArchipelago.Connection
                     new("clientId", TypeToProtobuildType.U8, "")
                 );
             }
+
+            this.inventoryHandler.SendGoal += SendGoal;
+        }
+
+        // Send the goal packet
+        private void SendGoal()
+        {
+            session?.SetGoalAchieved();
         }
 
         // Disconnect the client

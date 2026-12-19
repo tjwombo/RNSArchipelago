@@ -1,5 +1,6 @@
 ﻿using Reloaded.Hooks.Definitions;
 using RnSArchipelago.Connection;
+using RnSArchipelago.Utils;
 using RNSReloaded.Interfaces;
 using RNSReloaded.Interfaces.Structs;
 
@@ -62,10 +63,13 @@ namespace RnSArchipelago.Game
         internal IHook<ScriptDelegate>? enableModHook;
         internal IHook<ScriptDelegate>? itemAmtHook;
         internal IHook<ScriptDelegate>? itemGetHook;
-        internal IHook<ScriptDelegate>? itemSetHook;
-        internal IHook<ScriptDelegate>? itemSetDescriptionHook;
+        internal IHook<ScriptDelegate>? itemSetTreasuresphereHook;
+        internal IHook<ScriptDelegate>? itemSetShopHook;
+        internal IHook<ScriptDelegate>? itemSetTreasuresphereDescriptionHook;
+        internal IHook<ScriptDelegate>? itemSetShopDescriptionHook;
         //internal IHook<ScriptDelegate>? itemSetUpgradeDescriptionHook;
-        internal IHook<ScriptDelegate>? takeItemHook;
+        internal IHook<ScriptDelegate>? takeTreasuresphereItemHook;
+        internal IHook<ScriptDelegate>? takeShopItemHook;
         internal IHook<ScriptDelegate>? RemoveAPItemTieHook;
         internal IHook<ScriptDelegate>? spawnTreasuresphereOnStartHook;
         internal IHook<ScriptDelegate>? readyCheckHook;
@@ -82,7 +86,8 @@ namespace RnSArchipelago.Game
         internal INetworkUtil.CallbackDelegate? clientHallwayLengthCallback;
         internal INetworkUtil.CallbackDelegate? clientNotchCallback;
 
-        public HookHandler(WeakReference<IRNSReloaded> rnsReloadedRef) {
+        public HookHandler(WeakReference<IRNSReloaded> rnsReloadedRef)
+        {
             this.rnsReloadedRef = rnsReloadedRef;
         }
 
@@ -92,41 +97,41 @@ namespace RnSArchipelago.Game
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded) || lobby == null) return;
 
             // Create the archipelago lobby type button
-            rnsReloaded.addScriptHook("scr_runmenu_make_lobby_select", lobby.CreateArchipelagoLobbyType, out this.archipelagoButtonHook);
+            rnsReloaded.addScriptHook("scr_runmenu_make_lobby_select", lobby.CreateArchipelagoLobbyType, out archipelagoButtonHook);
 
             // Create the archipelago banner
-            rnsReloaded.addScriptHook("scr_runmenu_lobbysettings_setup", lobby.CreateArchipelagoOptions, out this.archipelagoOptionsHook);
+            rnsReloaded.addScriptHook("scr_runmenu_lobbysettings_setup", lobby.CreateArchipelagoOptions, out archipelagoOptionsHook);
 
             // Make all kingdoms available while under the AP lobby type
-            rnsReloaded.addScriptHook("scr_stagefirst_available", lobby.ActivateAllKingdoms, out this.kingdomAvailablityHook);
+            rnsReloaded.addScriptHook("scr_stagefirst_available", lobby.ActivateAllKingdoms, out kingdomAvailablityHook);
 
             // Update the info banner through a step function
-            if (rnsReloaded.addScriptHook("gameframe_draw", lobby.UpdateLobbySettingsDisplayStep, out this.lobbySettingsDisplayStepHook))
+            if (rnsReloaded.addScriptHook("gameframe_draw", lobby.UpdateLobbySettingsDisplayStep, out lobbySettingsDisplayStepHook))
             {
-                this.lobbySettingsDisplayStepHook!.Disable();
+                lobbySettingsDisplayStepHook!.Disable();
             }
 
             // Update the name if entered before returning
-            rnsReloaded.addScriptHook("scr_runmenu_lobbysettings_set_name", lobby.UpdateLobbySettingsName, out this.setNameHook);
+            rnsReloaded.addScriptHook("scr_runmenu_lobbysettings_set_name", lobby.UpdateLobbySettingsName, out setNameHook);
 
             // Update the description if entered before returning
-            rnsReloaded.addScriptHook("scr_runmenu_lobbysettings_set_desc", lobby.UpdateLobbySettingsDesc, out this.setDescHook);
+            rnsReloaded.addScriptHook("scr_runmenu_lobbysettings_set_desc", lobby.UpdateLobbySettingsDesc, out setDescHook);
 
             // Update the password if entered before returning
-            rnsReloaded.addScriptHook("textboxcomp_set_password", lobby.UpdateLobbySettingsPass, out this.setPassHook);
+            rnsReloaded.addScriptHook("textboxcomp_set_password", lobby.UpdateLobbySettingsPass, out setPassHook);
 
             // Update all the settings after returning
-            rnsReloaded.addScriptHook("scr_runmenu_lobbysettings_return", lobby.UpdateLobbySettings, out this.archipelagoOptionsReturnHook);
+            rnsReloaded.addScriptHook("scr_runmenu_lobbysettings_return", lobby.UpdateLobbySettings, out archipelagoOptionsReturnHook);
 
             // TODO: PROBABLY DOESN'T FIRE IF GAME CRASHES AND THAT CAUSES ARCHIPELAGO SETTINGS TO PERSIST IN REGULAR
             // Restore settings to original when returned to the main menu
-            rnsReloaded.addScriptHook("scr_runmenu_char_return", lobby.LobbyToTitle, out this.lobbyTitleHook);
+            rnsReloaded.addScriptHook("scr_runmenu_char_return", lobby.LobbyToTitle, out lobbyTitleHook);
 
             // Disables the lobby settings info while mid run
-            rnsReloaded.addScriptHook("scr_runmenu_make_lobbysettings", lobby.SupressLobbySettingsVisually, out this.supressLobbySettingsVisuallyHook);
+            rnsReloaded.addScriptHook("scr_runmenu_make_lobbysettings", lobby.SupressLobbySettingsVisually, out supressLobbySettingsVisuallyHook);
 
             // Hook into an unused function to insert our own reconnect function
-            rnsReloaded.addScriptHook("scr_runmenu_classic_lobbysettings", conn.Reconnect, out this.reconnectHook);
+            rnsReloaded.addScriptHook("scr_runmenu_classic_lobbysettings", conn.Reconnect, out reconnectHook);
         }
 
         // Set up the hooks to set up the websocket
@@ -135,84 +140,87 @@ namespace RnSArchipelago.Game
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
 
             // Store the initial unlock keys configuration
-            rnsReloaded.addScriptHook("scr_unlock_read_save", saveHandler.RecordSaveInfo, out this.originalUnlockHook);
+            rnsReloaded.addScriptHook("scr_unlock_read_save", saveHandler.RecordSaveInfo, out originalUnlockHook);
 
             // Close the AP connection
-            rnsReloaded.addScriptHook("scr_socketmap_clear_and_disconnect", conn.ResetConn, out this.resetConnHook);
+            rnsReloaded.addScriptHook("scr_socketmap_clear_and_disconnect", conn.ResetConn, out resetConnHook);
 
             // Set up in game message queue checking
-            rnsReloaded.addScriptHook("scr_gamecontrol_update_adventure", conn.messageHandler.AddMessage, out this.addMessageHook);
+            rnsReloaded.addScriptHook("scr_gamecontrol_update_adventure", conn.messageHandler.AddMessage, out addMessageHook);
         }
 
         // Set up the hooks related to multiplayer clients
-        internal void SetupArchipelagoOnlineMultiplayer(ArchipelagoConnection conn, RouteHandler routeHandler, LocationHandler locationHandler)
+        internal void SetupArchipelagoOnlineMultiplayer(ArchipelagoConnection conn, HallwayHandler hallwayHandler, TreasuresphereHandler treasuresphereHandler)
         {
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
 
             // Start the connection to archipelago
-            rnsReloaded.addScriptHook("scr_lobbyhost_buff_client", conn.SendClientConnection, out this.sendClientConnectionHook);
+            rnsReloaded.addScriptHook("scr_lobbyhost_buff_client", conn.SendClientConnection, out sendClientConnectionHook);
 
             // Handle client disconnect
-            rnsReloaded.addScriptHook("scr_clientmap_delete", conn.HandleClientDisconnect, out this.handleClientDisconnectHook);
+            rnsReloaded.addScriptHook("scr_clientmap_delete", conn.HandleClientDisconnect, out handleClientDisconnectHook);
 
             // Stop client from using the data the game normally sends
-            rnsReloaded.addScriptHook("scr_lobbyhost_buff_hallwaydata", routeHandler.SendClientRoute, out this.receiveHallsHook);
+            rnsReloaded.addScriptHook("scr_lobbyhost_buff_hallwaydata", hallwayHandler.SendClientRoute, out receiveHallsHook);
 
             // Stop client from erasing the loot table on open of 2+ chest in a row
-            rnsReloaded.addScriptHook("scr_itemsys_erase_loot_table", locationHandler.StopChestEarlyEnd, out this.chestEndHook);
+            rnsReloaded.addScriptHook("scr_itemsys_erase_loot_table", treasuresphereHandler.StopChestEarlyEnd, out chestEndHook);
         }
 
         // Set up the hooks to send locations through the websocket
-        internal void SetupSendBattleAndChestLocations(LocationHandler locationHandler)
+        internal void SetupSendBattleAndChestLocations(NotchHandler notchHandler, TreasuresphereHandler treasuresphereHandler)
         {
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
 
             // Send out locations on encounter win
-            rnsReloaded.addScriptHook("scr_notchexbattle_victory_transfer", locationHandler.SendNotchComplete, out this.notchCompleteHook);
+            rnsReloaded.addScriptHook("scr_notchexbattle_victory_transfer", notchHandler.SendNotchComplete, out notchCompleteHook);
 
             // Send out locations on chest open
-            rnsReloaded.addScriptHook("scr_npc_treasure_explode", locationHandler.SendChestOpen, out this.chestOpenHook);
+            rnsReloaded.addScriptHook("scr_npc_treasure_explode", treasuresphereHandler.SendChestOpen, out chestOpenHook);
 
             // Remove AP items on ties
-            rnsReloaded.addScriptHook("scr_itemlootroll_update_roll", locationHandler.RemoveAPItemTie, out this.RemoveAPItemTieHook);
+            rnsReloaded.addScriptHook("scr_itemlootroll_update_roll", treasuresphereHandler.RemoveAPItemTie, out RemoveAPItemTieHook);
         }
 
         // Set up the hooks to manipulate chest and shop items
-        internal void SetupArchipelagoItems(LocationHandler locationHandler, ScoutHandler scoutHandler)
+        internal void SetupArchipelagoItems(TreasuresphereHandler treasuresphereHandler, ShopHandler shopHandler, ScoutHandler scoutHandler)
         {
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
 
             // Setup the mod items that corresponds to the items in CopyItemModToRnSMod()
-            rnsReloaded.addScriptHook("scr_init_mods", locationHandler.SetupArchipelagoItems, out this.setupItemsHook);
+            rnsReloaded.addScriptHook("scr_init_mods", ItemUtil.SetupArchipelagoItems, out setupItemsHook);
 
             // Make it so that the archipelago items mod cannot be disabled
-            rnsReloaded.addScriptHook("scr_runmenu_mods_apply", locationHandler.EnableArchipelagoItems, out this.enableModHook);
+            rnsReloaded.addScriptHook("scr_runmenu_mods_apply", ItemUtil.EnableArchipelagoItems, out enableModHook);
 
             // Set amount of items in chest, 5 for archipelago, normal for chest # for normal
-            rnsReloaded.addScriptHook("scr_itemsys_loot_amount", locationHandler.SetAmountOfItems, out this.itemAmtHook);
+            rnsReloaded.addScriptHook("scr_itemsys_loot_amount", treasuresphereHandler.SetAmountOfItems, out itemAmtHook);
 
             // Get the id of the archipelago item 
-            rnsReloaded.addScriptHook("scr_readsheet_items", locationHandler.GetItems, out this.itemGetHook);
+            rnsReloaded.addScriptHook("scr_readsheet_items", ItemUtil.GetItems, out itemGetHook);
 
             // Scout the archipelago item to display values in a shop
-            rnsReloaded.addScriptHook("scr_itemsys_populate_store", scoutHandler.ScoutShopItems, out this.itemScoutShopHook);
+            rnsReloaded.addScriptHook("scr_itemsys_populate_store", scoutHandler.ScoutShopItems, out itemScoutShopHook);
 
             // Set the item to be an archipelago item
-            rnsReloaded.addScriptHook("scr_itemsys_create_item", locationHandler.SetItems, out this.itemSetHook);
+            rnsReloaded.addScriptHook("scr_itemsys_create_item", treasuresphereHandler.SetItems, out itemSetTreasuresphereHook);
+            rnsReloaded.addScriptHook("scr_itemsys_create_item", shopHandler.SetItems, out itemSetShopHook);
 
             // Set the description of an item to match its archipelago item
-            rnsReloaded.addScriptHook("scr_infodraw_get_item_desc", locationHandler.SetItemsDescription, out this.itemSetDescriptionHook);
+            rnsReloaded.addScriptHook("scr_infodraw_get_item_desc", treasuresphereHandler.SetItemsDescription, out itemSetTreasuresphereDescriptionHook);
+            rnsReloaded.addScriptHook("scr_infodraw_get_item_desc", shopHandler.SetItemsDescription, out itemSetShopDescriptionHook);
 
             // Prevents you from actually taking an item, and sends out the corresponding location
-            rnsReloaded.addScriptHook("scr_itemsys_pickup_loot", locationHandler.TakeItem, out this.takeItemHook);
+            rnsReloaded.addScriptHook("scr_itemsys_pickup_loot", treasuresphereHandler.TakeItem, out takeTreasuresphereItemHook);
+            rnsReloaded.addScriptHook("scr_itemsys_pickup_loot", shopHandler.TakeItem, out takeShopItemHook);
 
             // Give treasurespheres that have accumulated 
-            rnsReloaded.addScriptHook("scr_hallwayprogress_generate", locationHandler.SpawnTreasuresphereOnStart, out this.spawnTreasuresphereOnStartHook);
+            rnsReloaded.addScriptHook("scr_hallwayprogress_generate", treasuresphereHandler.SpawnTreasuresphereOnStart, out spawnTreasuresphereOnStartHook);
 
             // Replacese the newly bought AP item in the shop
-            if (rnsReloaded.addScriptHook("scr_itemsys_draw_itemrow", locationHandler.RestockShop, out this.restockShopHook))
+            if (rnsReloaded.addScriptHook("scr_itemsys_draw_itemrow", shopHandler.RestockShop, out restockShopHook))
             {
-                this.restockShopHook!.Disable();
+                restockShopHook!.Disable();
             }
 
         }
@@ -223,46 +231,46 @@ namespace RnSArchipelago.Game
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
 
             // Visually lock characters not yet obtained
-            rnsReloaded.addScriptHook("scr_charselect2_draw_menu", classHandler.SetClassAvailability, out this.lockClassHook);
+            rnsReloaded.addScriptHook("scr_charselect2_draw_menu", classHandler.SetClassAvailability, out lockClassHook);
 
             // Lock characters not yet obtained on mouse click
-            rnsReloaded.addScriptHook("scr_charselect2_update_choosecolor", classHandler.LockClass, out this.mouseClassHook);
+            rnsReloaded.addScriptHook("scr_charselect2_update_choosecolor", classHandler.LockClass, out mouseClassHook);
 
             // Prevent the drawing of colors if trying to select a locked class when doing a mouse click on a locked class
-            rnsReloaded.addScriptHook("scr_charselect2_setup_colors", classHandler.StopColorDraw, out this.stopColorHook);
+            rnsReloaded.addScriptHook("scr_charselect2_setup_colors", classHandler.StopColorDraw, out stopColorHook);
         }
 
         // Set up the hooks for kingdom sanity handling
-        internal void SetupKingdomManagement(RouteHandler routeHandler, MapHandler mapHandler, KingdomHandler kingdomHandler, LocationHandler locationHandler)
+        internal void SetupKingdomManagement(HallwayHandler hallwayHandler, MapHandler mapHandler, NotchHandler notchHandler)
         {
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
 
             // Update the background to match kingdom after receiving index 0
-            if (rnsReloaded.addScriptHook("scr_input_check", routeHandler.UpdateBackground, out this.updateBackgroundHook))
+            if (rnsReloaded.addScriptHook("scr_input_check", hallwayHandler.UpdateBackground, out updateBackgroundHook))
             {
-                this.updateBackgroundHook!.Disable();
+                updateBackgroundHook!.Disable();
             }
 
             // Create the planned route
-            rnsReloaded.addScriptHook("scr_hallwayprogress_choose_halls", routeHandler.CreateRoute, out this.chooseHallsHook);
+            rnsReloaded.addScriptHook("scr_hallwayprogress_choose_halls", hallwayHandler.CreateRoute, out chooseHallsHook);
 
             // Modify the icons on the route selection screen
-            rnsReloaded.addScriptHook("scr_stagefirst_get_subimg", mapHandler.ModifyRouteIcons, out this.fixChooseIconsHook);
+            rnsReloaded.addScriptHook("scr_stagefirst_get_subimg", mapHandler.ModifyMapIcons, out fixChooseIconsHook);
 
             // Make sure you can go to the next hallway and perform additional functions that need to run every room
-            rnsReloaded.addScriptHook("scr_hallwayprogress_move_next", routeHandler.MoveNext, out this.endHallsHook);
+            rnsReloaded.addScriptHook("scr_hallwayprogress_move_next", notchHandler.MoveNext, out endHallsHook);
 
             // Modify the kingdoms on the end screen
-            rnsReloaded.addScriptHook("scr_victorydefeat_draw_char", kingdomHandler.ModifyEndScreenIcons, out this.fixEndIconsHook);
+            rnsReloaded.addScriptHook("scr_victorydefeat_draw_char", hallwayHandler.ModifyEndScreenIcons, out fixEndIconsHook);
 
             // Modifies the notch xsubimg
-            rnsReloaded.addScriptHook("scr_hallwayprogress_subimgs", routeHandler.StopXSubimg, out this.stopXSubimgHook);
+            rnsReloaded.addScriptHook("scr_hallwayprogress_subimgs", notchHandler.StopXSubimg, out stopXSubimgHook);
 
             // Changes the background of the starting kingdom on run start
-            rnsReloaded.addScriptHook("scr_charselect2_start_run", kingdomHandler.ChangeStartingKingdom, out this.changeStartingKingdomBackgroundScriptHook);
+            rnsReloaded.addScriptHook("scr_charselect2_start_run", hallwayHandler.ChangeStartingKingdom, out changeStartingKingdomBackgroundScriptHook);
 
             // Removes option to go to next stage if disconnected
-            rnsReloaded.addScriptHook("scr_should_update", locationHandler.StopReadyCheck, out this.readyCheckHook);
+            rnsReloaded.addScriptHook("scr_should_update", notchHandler.StopReadyCheck, out readyCheckHook);
         }
     }
 }

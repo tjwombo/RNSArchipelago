@@ -25,17 +25,19 @@ namespace RnSArchipelago
         private Config.Config config = null!;
         private Random rand = null!;
 
+        private ArchipelagoConnection conn = null!;
+
+        private ClassHandler classHandler = null!;
+        private HallwayHandler hallwayHandler = null!;
         private HookHandler hookHandler = null!;
         private InventoryHandler inventoryHandler = null!;
-        private ShopItemsHandler shopItemsHandler = null!;
-        private RouteHandler routeHandler = null!;
+        private LobbySettingsHandler lobbySettingsHandler = null!;
         private MapHandler mapHandler = null!;
-        private KingdomHandler kingdomHandler = null!;
-        private ClassHandler classHandler = null!;
-        private LocationHandler locationHandler = null!;
-        private ScoutHandler scoutHandler = null!;
-        private ArchipelagoConnection conn = null!;
+        private NotchHandler notchHandler = null!;
         private SaveHandler saveHandler = null!;
+        private ScoutHandler scoutHandler = null!;
+        private ShopHandler shopHandler = null!;
+        private TreasuresphereHandler treasuresphereHandler = null!;
 
         private string modLocation = "";
         private string modVersion = "";
@@ -52,8 +54,6 @@ namespace RnSArchipelago
         private readonly List<int> availableDefensive = [];
 
         internal IHook<ScriptDelegate>? oneShotHook;
-
-        private LobbySettingsHandler? lobby;
 
         public void StartEx(IModLoaderV1 loader, IModConfigV1 modConfig)
         {
@@ -101,25 +101,31 @@ namespace RnSArchipelago
 
                 LocationUtil.rnsReloadedRef = rnsReloadedRef;
 
+                ItemUtil.rnsReloadedRef = rnsReloadedRef;
+                ItemUtil.logger = logger;
+                ItemUtil.hookHandler = hookHandler;
+
                 inventoryHandler = new InventoryHandler(logger, hookHandler);
 
-                KingdomUtil.rnsReloadedRef = rnsReloadedRef;
-                KingdomUtil.inventoryHandler = inventoryHandler;
-                KingdomUtil.ResetRandom();
+                HallwayUtil.rnsReloadedRef = rnsReloadedRef;
+                HallwayUtil.inventoryHandler = inventoryHandler;
+                HallwayUtil.ResetRandom();
 
                 saveHandler = new SaveHandler(rnsReloadedRef, logger, hookHandler);
 
                 scoutHandler = new ScoutHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler);
                 conn = new ArchipelagoConnection(rnsReloadedRef, logger, hookHandler, inventoryHandler, saveHandler, scoutHandler, this.config);
                 scoutHandler.SetConn(conn);
-                shopItemsHandler = new ShopItemsHandler(rand, logger, inventoryHandler);
-                locationHandler = new LocationHandler(rnsReloadedRef, rand, logger, hookHandler, inventoryHandler, shopItemsHandler, scoutHandler, this.config, conn);
-                lobby = new LobbySettingsHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, conn, this.config);
-                routeHandler = new RouteHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, locationHandler, conn);
-                mapHandler = new MapHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, routeHandler);
-                kingdomHandler = new KingdomHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, routeHandler, this.config);
-
+                shopHandler = new ShopHandler(rnsReloadedRef, logger, rand, hookHandler, inventoryHandler, scoutHandler, this.config, conn);
+                lobbySettingsHandler = new LobbySettingsHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, conn, this.config);
+                hallwayHandler = new HallwayHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, conn);
+                mapHandler = new MapHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, hallwayHandler);
+                
                 classHandler = new ClassHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler);
+
+                notchHandler = new NotchHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, hallwayHandler, conn);
+                treasuresphereHandler = new TreasuresphereHandler(rnsReloadedRef, logger, rand, hookHandler, inventoryHandler, notchHandler, scoutHandler, this.config, conn);
+                notchHandler.SetTreasuresphereHandler(treasuresphereHandler);
 
                 // TODO: Test temp hook
                 //rnsReloaded.addScriptHook("scr_gamecontrol_update_adventure", this.test, out this.setItemHook);
@@ -128,15 +134,15 @@ namespace RnSArchipelago
                 // Start the connection to archipelago
                 rnsReloaded.addScriptHook("scr_runmenu_main_startrun_multi", this.CreateArchipelagoWebsocket, out this.archipelagoWebsocketHook);
 
-                hookHandler.AddArchipelagoOptionsToMenu(lobby, conn); // Adds the options for archipelago
+                hookHandler.AddArchipelagoOptionsToMenu(lobbySettingsHandler, conn); // Adds the options for archipelago
 
                 hookHandler.SetupArchipelagoWebsocket(saveHandler, conn); // Creates the websocket for archipelago
-                hookHandler.SetupArchipelagoOnlineMultiplayer(conn, routeHandler, locationHandler); // Create the online multiplayer hooks
+                hookHandler.SetupArchipelagoOnlineMultiplayer(conn, hallwayHandler, treasuresphereHandler); // Create the online multiplayer hooks
 
-                hookHandler.SetupSendBattleAndChestLocations(locationHandler); // Creates the hook to send locations on encounter win and chest open
-                hookHandler.SetupArchipelagoItems(locationHandler, scoutHandler); // Creates the archipelago items and puts them in the correct chest
+                hookHandler.SetupSendBattleAndChestLocations(notchHandler, treasuresphereHandler); // Creates the hook to send locations on encounter win and chest open
+                hookHandler.SetupArchipelagoItems(treasuresphereHandler, shopHandler, scoutHandler); // Creates the archipelago items and puts them in the correct chest
 
-                hookHandler.SetupKingdomManagement(routeHandler, mapHandler, kingdomHandler, locationHandler); // Modifies the route based on current items
+                hookHandler.SetupKingdomManagement(hallwayHandler, mapHandler, notchHandler); // Modifies the route based on current items
 
                 hookHandler.SetupClassSanity(classHandler); // Limits the classes you can play based on current items
 
@@ -209,11 +215,11 @@ namespace RnSArchipelago
             if (!this.IsReady(out var rnsReloaded, out _)) return returnValue;
 
             // If the lobby type is archipelago set up the websocket
-            if (lobby != null && rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3)
+            if (lobbySettingsHandler != null && rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3)
             {
-                config.StartUpConfig.ArchipelagoName = lobby.ArchipelagoName;
-                config.StartUpConfig.ArchipelagoAddress = lobby.ArchipelagoAddress;
-                config.StartUpConfig.ArchipelagoPassword = lobby.ArchipelagoPassword;
+                config.StartUpConfig.ArchipelagoName = lobbySettingsHandler.ArchipelagoName;
+                config.StartUpConfig.ArchipelagoAddress = lobbySettingsHandler.ArchipelagoAddress;
+                config.StartUpConfig.ArchipelagoPassword = lobbySettingsHandler.ArchipelagoPassword;
                 config.Save?.Invoke();
 
                 conn.isHost = true;
@@ -224,7 +230,7 @@ namespace RnSArchipelago
                 this.logger.PrintMessage(modVersion, Color.DarkOrange);
 
                 // Setup as if a friends only lobby or solo lobby based on the number of players
-                if (lobby.ArchipelagoNum > 1)
+                if (lobbySettingsHandler.ArchipelagoNum > 1)
                 {
                     *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 1;
                 }
