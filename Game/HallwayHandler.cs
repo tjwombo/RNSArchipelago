@@ -723,5 +723,38 @@ namespace RnSArchipelago.Game
             }
             return returnValue;
         }
+
+        // If accounting for shira bug, make hallways and hallwaylength aggree on size
+        internal RValue* UpdateDeathLengthOnDeath(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
+        {
+            this.logger.PrintMessage(HookUtil.PrintHook("death", self, returnValue, argc, argv), System.Drawing.Color.Red);
+            this.logger.PrintMessage(new RValue(self).ToString() + "", System.Drawing.Color.Red);
+
+            if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded) && (rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3))
+            {
+                HookUtil.FindElementInLayer("RunMenu_Blocker", "hallkey", out var element);
+
+                var instance = (CLayerInstanceElement*)element;
+                RValue instanceValue = new(instance->Instance);
+
+                var hallways = instanceValue["hallkey"];
+                for (var i = rnsReloaded.ArrayGetLength(hallways)!.Value.ToInt() + 1; i <= inventoryHandler.maxKingdoms + 3; i++)
+                {
+                    HallwayUtil.SetHallwayValue(i, instanceValue, "", 0, 0);
+                }
+
+            }
+
+            if (hookHandler.updateDeathRouteLength != null)
+            {
+                returnValue = hookHandler.updateDeathRouteLength.OriginalFunction(self, other, returnValue, argc, argv);
+            }
+            else
+            {
+                this.logger.PrintMessage("Unable to call defeat setup hook", System.Drawing.Color.Red);
+            }
+
+            return returnValue;
+        }
     }
 }
