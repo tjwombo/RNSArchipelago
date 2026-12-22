@@ -172,7 +172,7 @@ namespace RnSArchipelago.Game
             }
         }
 
-        internal void SetUpgrade(RValue** argv, long archipelagoItemId, UpgradeFlags availableUpgrades)
+        internal void SetUpgrade(RValue** argv, long archipelagoItemId, int upgrade)
         {
             if (archipelagoItemId != -1)
             {
@@ -184,6 +184,22 @@ namespace RnSArchipelago.Game
             }
             else
             {
+                UpgradeFlags availableUpgrades = UpgradeFlags.None;
+                switch (upgrade)
+                {
+                    case 0:
+                        availableUpgrades = inventoryHandler.AvailablePrimaryUpgrades;
+                        break;
+                    case 1:
+                        availableUpgrades = inventoryHandler.AvailableSecondaryUpgrades;
+                        break;
+                    case 2:
+                        availableUpgrades = inventoryHandler.AvailableSpecialUpgrades;
+                        break;
+                    case 3:
+                        availableUpgrades = inventoryHandler.AvailableDefensiveUpgrades;
+                        break;
+                }
 
                 if (availableUpgrades == UpgradeFlags.None)
                 {
@@ -201,23 +217,23 @@ namespace RnSArchipelago.Game
 
                 if (randomUpgrade == UpgradeFlags.EmeraldGem)
                 {
-                    *argv[0] = 713;
+                    *argv[0] = 713 + upgrade;
                 }
                 else if (randomUpgrade == UpgradeFlags.GarnetGem)
                 {
-                    *argv[0] = 709;
+                    *argv[0] = 709 + upgrade;
                 }
                 else if (randomUpgrade == UpgradeFlags.RubyGem)
                 {
-                    *argv[0] = 705;
+                    *argv[0] = 705 + upgrade;
                 }
                 else if (randomUpgrade == UpgradeFlags.SapphireGem)
                 {
-                    *argv[0] = 701;
+                    *argv[0] = 701 + upgrade;
                 }
                 else if (randomUpgrade == UpgradeFlags.OpalGem)
                 {
-                    *argv[0] = 697;
+                    *argv[0] = 697 + upgrade;
                 }
             }
 
@@ -328,19 +344,19 @@ namespace RnSArchipelago.Game
 
                                         break;
                                     case 5:
-                                        SetUpgrade(argv, apItemId, inventoryHandler.AvailablePrimaryUpgrades);
+                                        SetUpgrade(argv, apItemId, 0);
 
                                         break;
                                     case 6:
-                                        SetUpgrade(argv, apItemId, inventoryHandler.AvailableSecondaryUpgrades);
+                                        SetUpgrade(argv, apItemId, 1);
 
                                         break;
                                     case 7:
-                                        SetUpgrade(argv, apItemId, inventoryHandler.AvailableSpecialUpgrades);
+                                        SetUpgrade(argv, apItemId, 2);
 
                                         break;
                                     case 8:
-                                        SetUpgrade(argv, apItemId, inventoryHandler.AvailableDefensiveUpgrades);
+                                        SetUpgrade(argv, apItemId, 3);
 
                                         break;
                                 }
