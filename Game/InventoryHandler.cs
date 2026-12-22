@@ -52,7 +52,7 @@ namespace RnSArchipelago.Game
         internal delegate void SendGoalDelegate();
         internal event SendGoalDelegate? SendGoal;
 
-        internal delegate void UpdateHallwayOnItemRecieveDelegate(bool currentHallwayPosAware = true);
+        internal delegate void UpdateHallwayOnItemRecieveDelegate();
         internal event UpdateHallwayOnItemRecieveDelegate? UpdateHallwayOnItemRecieve;
 
         internal RunTypeSetting RunType => run_type;

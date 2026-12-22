@@ -36,6 +36,7 @@ namespace RnSArchipelago.Game
         internal IHook<ScriptDelegate>? fixEndIconsHook;
         internal IHook<ScriptDelegate>? changeStartingKingdomBackgroundScriptHook;
         internal IHook<ScriptDelegate>? updateDeathRouteLength;
+        internal IHook<ScriptDelegate>? receiveApRouteItem;
 
         // Map Handler
         internal IHook<ScriptDelegate>? fixChooseIconsHook;
@@ -272,6 +273,9 @@ namespace RnSArchipelago.Game
 
             // Removes option to go to next stage if disconnected
             rnsReloaded.addScriptHook("scr_should_update", notchHandler.StopReadyCheck, out readyCheckHook);
+
+            // Updates the route on a game thread
+            rnsReloaded.addScriptHook("scr_should_update", hallwayHandler.UpdateRouteOnKingdomReceive, out receiveApRouteItem);
 
             // If route length is creater than hallways length for shira bug, fix length before displaying death
             rnsReloaded.addScriptHook("scr_runmenu_defeat_setup", hallwayHandler.UpdateDeathLengthOnDeath, out updateDeathRouteLength);

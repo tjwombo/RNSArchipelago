@@ -17,6 +17,7 @@ namespace RnSArchipelago.Game
 
         internal string currentKingdomGroup = "";
         private string selectedKingdom = "";
+        private bool shouldUpdateRoute = false;
 
         internal HallwayHandler(WeakReference<IRNSReloaded> rnsReloadedRef, ILogger logger, HookHandler hookHandler,
             InventoryHandler inventoryHandler, ArchipelagoConnection conn)
@@ -172,11 +173,11 @@ namespace RnSArchipelago.Game
         }
 
         // Update the kingdoms we visit and the number of kingdoms we should be visiting
-        internal void OnKingdomRecieve(bool currentHallwayPosAware = true)
+        internal void OnKingdomRecieve()
         {
             if (conn.isHost)
             {
-                UpdateRoute(currentHallwayPosAware);
+                shouldUpdateRoute = true;
             }
         }
 
@@ -686,7 +687,7 @@ namespace RnSArchipelago.Game
 
                 if (this.inventoryHandler.isActive)
                 {
-                    OnKingdomRecieve(false);
+                    UpdateRoute(false);
                 }
 
                 return returnValue;
@@ -727,9 +728,6 @@ namespace RnSArchipelago.Game
         // If accounting for shira bug, make hallways and hallwaylength aggree on size
         internal RValue* UpdateDeathLengthOnDeath(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
         {
-            this.logger.PrintMessage(HookUtil.PrintHook("death", self, returnValue, argc, argv), System.Drawing.Color.Red);
-            this.logger.PrintMessage(new RValue(self).ToString() + "", System.Drawing.Color.Red);
-
             if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded) && (rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3))
             {
                 HookUtil.FindElementInLayer("RunMenu_Blocker", "hallkey", out var element);
@@ -752,6 +750,26 @@ namespace RnSArchipelago.Game
             else
             {
                 this.logger.PrintMessage("Unable to call defeat setup hook", System.Drawing.Color.Red);
+            }
+
+            return returnValue;
+        }
+
+        internal RValue* UpdateRouteOnKingdomReceive(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
+        {
+            if (hookHandler.receiveApRouteItem != null)
+            {
+                returnValue = hookHandler.receiveApRouteItem.OriginalFunction(self, other, returnValue, argc, argv);
+            }
+            else
+            {
+                this.logger.PrintMessage("Unable to call defeat setup hook", System.Drawing.Color.Red);
+            }
+
+            if (shouldUpdateRoute && (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded) && (rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3)))
+            {
+                UpdateRoute(true);
+                shouldUpdateRoute = false;
             }
 
             return returnValue;
