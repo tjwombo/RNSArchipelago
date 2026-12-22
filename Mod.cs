@@ -140,7 +140,7 @@ namespace RnSArchipelago
                 hookHandler.SetupArchipelagoOnlineMultiplayer(conn, hallwayHandler, treasuresphereHandler); // Create the online multiplayer hooks
 
                 hookHandler.SetupSendBattleAndChestLocations(notchHandler, treasuresphereHandler); // Creates the hook to send locations on encounter win and chest open
-                hookHandler.SetupArchipelagoItems(treasuresphereHandler, shopHandler, scoutHandler); // Creates the archipelago items and puts them in the correct chest
+                hookHandler.SetupArchipelagoItems(treasuresphereHandler, shopHandler); // Creates the archipelago items and puts them in the correct chest
 
                 hookHandler.SetupKingdomManagement(hallwayHandler, mapHandler, notchHandler); // Modifies the route based on current items
 

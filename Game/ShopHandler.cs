@@ -23,6 +23,7 @@ namespace RnSArchipelago.Game
 
         internal static readonly string[] SHOP_POSITIONS = ["Full Heal Potion Slot", "Level Up Slot", "Potion 1 Slot", "Potion 2 Slot", "Potion 3 Slot",
                   "Primary Upgrade Slot", "Secondary Upgrade Slot", "Special Upgrade Slot", "Defensive Upgrade Slot"];
+        private readonly long[] apItemPosition = [-1, -1, -1, -1, -1, -1, -1, -1, -1];
 
         public ShopHandler(WeakReference<IRNSReloaded> rnsReloadedRef, ILogger logger, Random rand, HookHandler hookHandler,
             InventoryHandler inventoryHandler, ScoutHandler scoutHandler, Config.Config config, ArchipelagoConnection conn)
@@ -36,9 +37,6 @@ namespace RnSArchipelago.Game
             this.modConfig = config;
             this.conn = conn;
         }
-
-        private static readonly string[] SHOP_LOCATIONS = ["Full Heal Potion Slot", "Level Up Slot", "Potion 1 Slot", "Potion 2 Slot", "Potion 3 Slot",
-                  "Primary Upgrade Slot", "Secondary Upgrade Slot", "Special Upgrade Slot", "Defensive Upgrade Slot"];
 
         private static long PotionNameToId(string potion)
         {
@@ -66,9 +64,9 @@ namespace RnSArchipelago.Game
             };
         }
 
-        internal void SetHpPotion(RValue** argv, long archipelagoItemId, bool useArchipelago)
+        internal void SetHpPotion(RValue** argv, long archipelagoItemId)
         {
-            if (useArchipelago)
+            if (archipelagoItemId != -1)
             {
                 *argv[0] = archipelagoItemId;
             }
@@ -101,9 +99,9 @@ namespace RnSArchipelago.Game
             }
         }
 
-        internal void SetLevelPotion(RValue** argv, long archipelagoItemId, bool useArchipelago)
+        internal void SetLevelPotion(RValue** argv, long archipelagoItemId)
         {
-            if (useArchipelago)
+            if (archipelagoItemId != -1)
             {
                 *argv[0] = archipelagoItemId;
             }
@@ -136,9 +134,9 @@ namespace RnSArchipelago.Game
             }
         }
 
-        internal void SetPotion(RValue** argv, long archipelagoItemId, bool useArchipelago)
+        internal void SetPotion(RValue** argv, long archipelagoItemId)
         {
-            if (useArchipelago)
+            if (archipelagoItemId != -1)
             {
                 *argv[0] = archipelagoItemId;
             }
@@ -174,9 +172,9 @@ namespace RnSArchipelago.Game
             }
         }
 
-        internal void SetUpgrade(RValue** argv, long archipelagoItemId, bool useArchipelago, UpgradeFlags availableUpgrades)
+        internal void SetUpgrade(RValue** argv, long archipelagoItemId, UpgradeFlags availableUpgrades)
         {
-            if (useArchipelago)
+            if (archipelagoItemId != -1)
             {
                 *argv[0] = archipelagoItemId;
             }
@@ -225,55 +223,35 @@ namespace RnSArchipelago.Game
 
         }
 
-        // Get the item info of AP shop items
-        internal void GetUnclaimedShopItems(int position, out ScoutedItemInfo? info, out long archipelagoItem, out bool useArchipelagoItem, out long id)
+        internal void UpdateApItemPositions(int position)
         {
             if (conn.session != null)
             {
                 if (this.inventoryHandler.ShopSanity == ShopSetting.Global)
                 {
-                    id = conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, SHOP_POSITIONS[position]);
+                    var id = conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, SHOP_POSITIONS[position]);
                     if (!conn.session.Locations.AllLocationsChecked.Contains(id))
                     {
-                        info = scoutHandler.shopContents["global"][id];
-                        if (info.Flags.HasFlag(ItemFlags.Advancement))
-                        {
-                            archipelagoItem = ItemUtil.baseItemId + 1;
-                            useArchipelagoItem = true;
-                        }
-                        else
-                        {
-                            archipelagoItem = ItemUtil.baseItemId;
-                            useArchipelagoItem = true;
-                        }
-                        return;
+                        apItemPosition[position] = id;
+                    } else
+                    {
+                        apItemPosition[position] = -1;
                     }
                 }
                 else if (this.inventoryHandler.ShopSanity == ShopSetting.Regional)
                 {
-                    id = conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, LocationUtil.GetBaseLocation() + " " + SHOP_POSITIONS[position]);
+                    
+                    var id = conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, LocationUtil.GetBaseLocation() + " " + SHOP_POSITIONS[position]);
                     if (!conn.session.Locations.AllLocationsChecked.Contains(id))
                     {
-                        info = scoutHandler.shopContents[LocationUtil.GetBaseLocation()][id];
-
-                        if (info.Flags.HasFlag(ItemFlags.Advancement))
-                        {
-                            archipelagoItem = ItemUtil.baseItemId + 1;
-                        }
-                        else
-                        {
-                            archipelagoItem = ItemUtil.baseItemId;
-                        }
-                        useArchipelagoItem = true;
-                        return;
+                        apItemPosition[position] = id;
+                    }
+                    else
+                    {
+                        apItemPosition[position] = -1;
                     }
                 }
             }
-
-            info = null;
-            archipelagoItem = ItemUtil.baseItemId;
-            useArchipelagoItem = false;
-            id = -1;
         }
 
         // Set the item inside the chest to the proper item
@@ -298,43 +276,71 @@ namespace RnSArchipelago.Game
                                     break;
                                 }
 
-                                GetUnclaimedShopItems(i, out ScoutedItemInfo? info, out long archipelagoItem, out bool useArchipelagoItem, out long locationId);
+                                long apItemId = -1;
+                                ScoutedItemInfo? scountInfo = null;
 
-                                if (conn.session != null && info != null && MessageHandler.HintConfigIsOn(modConfig, info.Flags))
+                                if (this.inventoryHandler.ShopSanity == ShopSetting.Global)
                                 {
-                                    conn.session.Locations.ScoutLocationsAsync(HintCreationPolicy.CreateAndAnnounceOnce, locationId);
+                                    if (apItemPosition[i] != -1)
+                                    {
+                                        scountInfo = scoutHandler.shopContents["global"][i];
+                                    }
+                                } else if (this.inventoryHandler.ShopSanity == ShopSetting.Regional)
+                                {
+                                    if (apItemPosition[i] != -1)
+                                    {
+                                        scountInfo = scoutHandler.shopContents[LocationUtil.GetBaseLocation()][apItemPosition[i]];
+                                    }
+                                }
+
+
+                                if (scountInfo != null)
+                                {
+                                    if (scountInfo.Flags.HasFlag(ItemFlags.Advancement))
+                                    {
+                                        apItemId = ItemUtil.baseItemId + 1;
+                                    }
+                                    else
+                                    {
+                                        apItemId = ItemUtil.baseItemId;
+                                    }
+
+                                    if (conn.session != null && MessageHandler.HintConfigIsOn(modConfig, scountInfo.Flags))
+                                    {
+                                        conn.session.Locations.ScoutLocationsAsync(HintCreationPolicy.CreateAndAnnounceOnce, apItemPosition[i]);
+                                    }
                                 }
 
                                 switch (i)
                                 {
                                     case 0:
-                                        SetHpPotion(argv, archipelagoItem, useArchipelagoItem);
+                                        SetHpPotion(argv, apItemId);
 
                                         break;
                                     case 1:
-                                        SetLevelPotion(argv, archipelagoItem, useArchipelagoItem);
+                                        SetLevelPotion(argv, apItemId);
 
                                         break;
                                     case 2:
                                     case 3:
                                     case 4:
-                                        SetPotion(argv, archipelagoItem, useArchipelagoItem);
+                                        SetPotion(argv, apItemId);
 
                                         break;
                                     case 5:
-                                        SetUpgrade(argv, archipelagoItem, useArchipelagoItem, inventoryHandler.AvailablePrimaryUpgrades);
+                                        SetUpgrade(argv, apItemId, inventoryHandler.AvailablePrimaryUpgrades);
 
                                         break;
                                     case 6:
-                                        SetUpgrade(argv, archipelagoItem, useArchipelagoItem, inventoryHandler.AvailableSecondaryUpgrades);
+                                        SetUpgrade(argv, apItemId, inventoryHandler.AvailableSecondaryUpgrades);
 
                                         break;
                                     case 7:
-                                        SetUpgrade(argv, archipelagoItem, useArchipelagoItem, inventoryHandler.AvailableSpecialUpgrades);
+                                        SetUpgrade(argv, apItemId, inventoryHandler.AvailableSpecialUpgrades);
 
                                         break;
                                     case 8:
-                                        SetUpgrade(argv, archipelagoItem, useArchipelagoItem, inventoryHandler.AvailableDefensiveUpgrades);
+                                        SetUpgrade(argv, apItemId, inventoryHandler.AvailableDefensiveUpgrades);
 
                                         break;
                                 }
@@ -542,13 +548,14 @@ namespace RnSArchipelago.Game
                                 hookHandler.restockShopHook!.Enable();
                             });
 
-                            // TODO: Wait until the location is sent to do this (has to be on the main thread)
                             // Set the item cache to -1, so we create the right type of item, and then place it
+                            apItemPosition[itemPos] = -1;
                             RValue items = new(self);
-                            *items["slots"]->Get(2)->Get(argv[2]->ToInt())->Get(1) = -1;
+                            *items["slots"]->Get(2)->Get(itemPos)->Get(1) = -1;
 
+                            // TODO: THIS IS TREATED AS A BINARY FLAG (FOR AT LEAST LOCAL PLAYERS) SO INSTEAD OF JUST SETTING TO 0, REMOVE THAT FLAG
                             // Make it so the item hasn't consumed their one per customer purchase
-                            *items["storeSlotOPCBin"]->Get(argv[2]->ToInt()) = 0;
+                            *items["storeSlotOPCBin"]->Get(itemPos) = 0;
 
                         }
 
@@ -603,6 +610,42 @@ namespace RnSArchipelago.Game
             {
                 this.logger.PrintMessage("Unable to call restock shop hook", System.Drawing.Color.Red);
             }
+            return returnValue;
+        }
+
+        internal RValue* SetupShop(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
+        {
+            if (this.inventoryHandler.isActive) { 
+                for (var i = 0; i < 9; i++) {
+                    UpdateApItemPositions(i);
+                }
+            }
+
+            if (hookHandler.setupShopHook != null)
+            {
+                returnValue = hookHandler.setupShopHook.OriginalFunction(self, other, returnValue, argc, argv);
+            }
+            else
+            {
+                this.logger.PrintMessage("Unable to call setup shop hook", System.Drawing.Color.Red);
+            }
+
+            if (this.inventoryHandler.isActive)
+            {
+                for (var i = 0; i < 9; i++)
+                {
+                    // TODO: RE-TURN THIS ON WHEN THE AP ITEM HAS BEEN BOUGHT
+                    // TODO: LOOK TO INTEGRATE THIS WITH ITEM CREATION/PLACEMENT
+                    // if the item is an archipelago item, disable the purchase condition, mainly applies to hp and upgrades
+                    if (apItemPosition[i] != -1)
+                    {
+                        RValue instance = new(self);
+                        *instance["storeSlotHeal"]->Get(i) = 0;
+                        *instance["storeSlotUpgrade"]->Get(i) = 0;
+                    }
+                }
+            }
+
             return returnValue;
         }
     }

@@ -77,8 +77,8 @@ namespace RnSArchipelago.Game
         internal IHook<ScriptDelegate>? readyCheckHook;
         internal IHook<ScriptDelegate>? restockShopHook;
 
-        // Scout Handler
-        internal IHook<ScriptDelegate>? itemScoutShopHook;
+        // Shop Handler
+        internal IHook<ScriptDelegate>? setupShopHook;
 
         // Online Protocol Callback Delages
         internal INetworkUtil.CallbackDelegate? clientApConnectCallback;
@@ -185,7 +185,7 @@ namespace RnSArchipelago.Game
         }
 
         // Set up the hooks to manipulate chest and shop items
-        internal void SetupArchipelagoItems(TreasuresphereHandler treasuresphereHandler, ShopHandler shopHandler, ScoutHandler scoutHandler)
+        internal void SetupArchipelagoItems(TreasuresphereHandler treasuresphereHandler, ShopHandler shopHandler)
         {
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
 
@@ -202,7 +202,7 @@ namespace RnSArchipelago.Game
             rnsReloaded.addScriptHook("scr_readsheet_items", ItemUtil.GetItems, out itemGetHook);
 
             // Scout the archipelago item to display values in a shop
-            rnsReloaded.addScriptHook("scr_itemsys_populate_store", scoutHandler.ScoutShopItems, out itemScoutShopHook);
+            rnsReloaded.addScriptHook("scr_itemsys_populate_store", shopHandler.SetupShop, out setupShopHook);
 
             // Set the item to be an archipelago item
             rnsReloaded.addScriptHook("scr_itemsys_create_item", treasuresphereHandler.SetItems, out itemSetTreasuresphereHook);

@@ -16,10 +16,6 @@ namespace RnSArchipelago.Game
         private readonly InventoryHandler inventoryHandler;
         private ArchipelagoConnection conn = null!;
 
-        internal static readonly string[] CHEST_POSITIONS = ["Top Left", "Bottom Left", "Middle", "Bottom Right", "Top Right"];
-        internal static readonly string[] SHOP_POSITIONS = ["Full Heal Potion Slot", "Level Up Slot", "Potion 1 Slot", "Potion 2 Slot", "Potion 3 Slot",
-                  "Primary Upgrade Slot", "Secondary Upgrade Slot", "Special Upgrade Slot", "Defensive Upgrade Slot"];
-
         internal Dictionary<string, Dictionary<long, ScoutedItemInfo>> chestContents = [];
         internal Dictionary<string, Dictionary<long, ScoutedItemInfo>> shopContents = [];
 
@@ -43,7 +39,7 @@ namespace RnSArchipelago.Game
             chestContents[oldLocation] = task.Result;
             task.Dispose();
 
-            var locations = CHEST_POSITIONS.Select(x => conn.session!.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, newLocation + " " + x)).ToArray();
+            var locations = TreasuresphereHandler.CHEST_POSITIONS.Select(x => conn.session!.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, newLocation + " " + x)).ToArray();
 
             return conn.session!.Locations.ScoutLocationsAsync(HintCreationPolicy.None, locations);
         }
@@ -53,7 +49,7 @@ namespace RnSArchipelago.Game
         {
             if (conn.session != null)
             {
-                var locations = CHEST_POSITIONS.Select(x => conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, "Crack in the Geode Chest 1 " + x)).ToArray();
+                var locations = TreasuresphereHandler.CHEST_POSITIONS.Select(x => conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, "Crack in the Geode Chest 1 " + x)).ToArray();
 
                 // Have to chain them like this, otherwise the task doesn't get set properly
                 conn.session.Locations.ScoutLocationsAsync(HintCreationPolicy.None, locations).ContinueWith((task) =>
@@ -113,7 +109,7 @@ namespace RnSArchipelago.Game
             task.Dispose();
 
 
-            var locations = SHOP_POSITIONS.Select(x => conn.session!.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, newLocation + " " + x)).ToArray();
+            var locations = ShopHandler.SHOP_POSITIONS.Select(x => conn.session!.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, newLocation + " " + x)).ToArray();
 
             return conn.session!.Locations.ScoutLocationsAsync(HintCreationPolicy.None, locations);
         }
@@ -127,12 +123,12 @@ namespace RnSArchipelago.Game
             {
                 if (inventoryHandler.ShopSanity == ShopSetting.Global)
                 {
-                    locations = SHOP_POSITIONS.Select(x => conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, x)).ToArray();
+                    locations = ShopHandler.SHOP_POSITIONS.Select(x => conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, x)).ToArray();
                     shopContents["global"] = conn.session.Locations.ScoutLocationsAsync(HintCreationPolicy.None, locations).Result;
                 }
                 else if (inventoryHandler.ShopSanity == ShopSetting.Regional)
                 {
-                    locations = SHOP_POSITIONS.Select(x => conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, "Scholar's Nest Shop " + x)).ToArray();
+                    locations = ShopHandler.SHOP_POSITIONS.Select(x => conn.session.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, "Scholar's Nest Shop " + x)).ToArray();
 
                     // Have to chain them like this, otherwise the task doesn't get set properly
                     conn.session.Locations.ScoutLocationsAsync(HintCreationPolicy.None, locations).ContinueWith((task) =>
@@ -169,54 +165,6 @@ namespace RnSArchipelago.Game
                 }
 
             }
-        }
-
-        // Scout the network items in the shop ahead of time so once we need the results the task has finished
-        internal RValue* ScoutShopItems(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
-        {
-            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
-            {
-                if (inventoryHandler.isActive)
-                {
-                    if (hookHandler.itemScoutShopHook != null)
-                    {
-                        returnValue = hookHandler.itemScoutShopHook.OriginalFunction(self, other, returnValue, argc, argv);
-                    }
-                    else
-                    {
-                        logger.PrintMessage("Unable to call item scout shop hook", System.Drawing.Color.Red);
-                    }
-
-                    RValue instance = new(self);
-                    long? id = -1;
-                    for (var j = 0; j < 9; j++)
-                    {
-                        id = conn.session?.Locations.GetLocationIdFromName(ArchipelagoConnection.GAME, SHOP_POSITIONS[j]);
-
-                        // TODO: RE-TURN THIS ON WHEN THE AP ITEM HAS BEEN BOUGHT
-                        // TODO: LOOK TO INTEGRATE THIS WITH ITEM CREATION/PLACEMENT
-                        // if the item is an archipelago item, disable the purchase condition, mainly applies to hp and upgrades
-                        if (id.HasValue && conn.session != null && !conn.session.Locations.AllLocationsChecked.Contains(id.Value))
-                        {
-                            *instance["storeSlotHeal"]->Get(j) = 0;
-                            *instance["storeSlotUpgrade"]->Get(j) = 0;
-                        }
-                    }
-
-                    return returnValue;
-                }
-            }
-
-            if (hookHandler.itemScoutShopHook != null)
-            {
-                returnValue = hookHandler.itemScoutShopHook.OriginalFunction(self, other, returnValue, argc, argv);
-            }
-            else
-            {
-                logger.PrintMessage("Unable to call item scout shop hook", System.Drawing.Color.Red); ;
-            }
-
-            return returnValue;
         }
     }
 }
