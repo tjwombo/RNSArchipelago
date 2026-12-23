@@ -400,8 +400,6 @@ namespace RnSArchipelago.Connection
             CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv
         )
         {
-            this.logger.PrintMessage(HookUtil.PrintHook("settings", self, returnValue, argc, argv), System.Drawing.Color.Red);
-            this.logger.PrintMessage(new RValue(self).ToString(), System.Drawing.Color.Red);
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded) && 
                 (rnsReloaded.FindValue(self, "name")->ToString() == "connected to archipelago" || rnsReloaded.FindValue(self, "name")->ToString() == "disconencted - click to reconnect"))
             {
