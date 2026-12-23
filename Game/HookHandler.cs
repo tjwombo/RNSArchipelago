@@ -72,6 +72,7 @@ namespace RnSArchipelago.Game
         //internal IHook<ScriptDelegate>? itemSetUpgradeDescriptionHook;
         internal IHook<ScriptDelegate>? takeTreasuresphereItemHook;
         internal IHook<ScriptDelegate>? takeShopItemHook;
+        internal IHook<ScriptDelegate>? clientTakeShopItemHook;
         internal IHook<ScriptDelegate>? RemoveAPItemTieHook;
         internal IHook<ScriptDelegate>? spawnTreasuresphereOnStartHook;
         internal IHook<ScriptDelegate>? readyCheckHook;
@@ -79,6 +80,7 @@ namespace RnSArchipelago.Game
 
         // Shop Handler
         internal IHook<ScriptDelegate>? setupShopHook;
+        internal IHook<ScriptDelegate>? setupClientShopHook;
 
         // Online Protocol Callback Delages
         internal INetworkUtil.CallbackDelegate? clientApConnectCallback;
@@ -87,6 +89,7 @@ namespace RnSArchipelago.Game
         internal INetworkUtil.CallbackDelegate? clientSyncCallback;
         internal INetworkUtil.CallbackDelegate? clientHallwayLengthCallback;
         internal INetworkUtil.CallbackDelegate? clientNotchCallback;
+        internal INetworkUtil.CallbackDelegate? clientSetShopCallback;
 
         public HookHandler(WeakReference<IRNSReloaded> rnsReloadedRef)
         {
@@ -201,8 +204,10 @@ namespace RnSArchipelago.Game
             // Get the id of the archipelago item 
             rnsReloaded.addScriptHook("scr_readsheet_items", ItemUtil.GetItems, out itemGetHook);
 
-            // Scout the archipelago item to display values in a shop
+            // Set up the shop to handle purchasing AP items
             rnsReloaded.addScriptHook("scr_itemsys_populate_store", shopHandler.SetupShop, out setupShopHook);
+            rnsReloaded.addScriptHook("scr_lobbyhost_buff_storepopulate", shopHandler.SendClientShop, out setupClientShopHook);
+            //rnsReloaded.addScriptHook("scrc_h_store_populate", shopHandler.SetupClientShop, out setupClientShopHook);
 
             // Set the item to be an archipelago item
             rnsReloaded.addScriptHook("scr_itemsys_create_item", treasuresphereHandler.SetItems, out itemSetTreasuresphereHook);
@@ -215,6 +220,8 @@ namespace RnSArchipelago.Game
             // Prevents you from actually taking an item, and sends out the corresponding location
             rnsReloaded.addScriptHook("scr_itemsys_pickup_loot", treasuresphereHandler.TakeItem, out takeTreasuresphereItemHook);
             rnsReloaded.addScriptHook("scr_itemsys_pickup_loot", shopHandler.TakeItem, out takeShopItemHook);
+
+            rnsReloaded.addScriptHook("scrc_h_store_purchase", shopHandler.ClientTakeItem, out clientTakeShopItemHook);
 
             // Give treasurespheres that have accumulated 
             rnsReloaded.addScriptHook("scr_hallwayprogress_generate", treasuresphereHandler.SpawnTreasuresphereOnStart, out spawnTreasuresphereOnStartHook);

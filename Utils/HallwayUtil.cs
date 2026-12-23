@@ -483,7 +483,7 @@ namespace RnSArchipelago.Utils
             }
         }
 
-        internal static unsafe void SetNotchValue(int notchNumber, int type, string dataKey, long seed = 0, int flags = 0, int subimgValue = -1)
+        internal static unsafe void SetNotchValue(int notchNumber, int type, string dataKey, double seed = 0, int flags = 0, int subimgValue = -1)
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -566,7 +566,7 @@ namespace RnSArchipelago.Utils
                 var notchNumber = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "notchNumber"])!.Value.ToInt();
                 var type = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "type"])!.Value.ToInt();
                 var dataKey = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "dataKey"])!.Value.ToString();
-                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "seed"])!.Value.ToLong();
+                var seed = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "seed"])!.Value.ToDouble();
                 var flags = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "flags"])!.Value.ToInt();
                 var subimgValue = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "subimgValue"])!.Value.ToInt();
 
