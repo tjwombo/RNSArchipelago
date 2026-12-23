@@ -41,8 +41,8 @@ namespace RnSArchipelago.Game
             {
                 hookHandler.clientSetShopCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_shop", this.SetClientShop,
                     new("index", TypeToProtobuildType.U8, 0),
-                    new("locationId", TypeToProtobuildType.U8, 0),
-                    new("itemId", TypeToProtobuildType.U8, 0)
+                    new("locationId", TypeToProtobuildType.S32, 0),
+                    new("itemId", TypeToProtobuildType.S32, 0)
                 );
             }
         }
@@ -572,8 +572,11 @@ namespace RnSArchipelago.Game
                             // Set the item cache to -1, so we create the right type of item, and then place it
                             apItemPosition[itemPos] = -1;
                             RValue items = new(self);
-                            *items["slots"]->Get(2)->Get(itemPos)->Get(1) = -1;
-                            hookHandler.restockShopHook!.Enable();
+                            if (conn.isHost)
+                            {
+                                *items["slots"]->Get(2)->Get(itemPos)->Get(1) = -1;
+                                hookHandler.restockShopHook!.Enable();
+                            }
 
                             // TODO: THIS IS TREATED AS A BINARY FLAG (FOR AT LEAST LOCAL PLAYERS) SO INSTEAD OF JUST SETTING TO 0, REMOVE THAT FLAG
                             // Make it so the item hasn't consumed their one per customer purchase
@@ -610,6 +613,8 @@ namespace RnSArchipelago.Game
                 {
                     HookUtil.FindElementInLayer("InventoryItems", "slots", out var element);
                     var instance = ((CLayerInstanceElement*)element)->Instance;
+
+                    RValue? buffer = null;
                     for (var i = 0; i < 9; i++)
                     {
                         if (rnsReloaded.FindValue(instance, "slots")->Get(2)->Get(i)->Get(1)->ToInt() == -1)
@@ -617,13 +622,30 @@ namespace RnSArchipelago.Game
                             var newItemId = rnsReloaded.ExecuteScript("scr_itemsys_create_item", instance, other, [0, 0, 2]);
                             rnsReloaded.ExecuteScript("scr_itemsys_place_item_in_row", instance, other, [newItemId!.Value, 2]);
                             rnsReloaded.ExecuteScript("scr_itemsys_populate_loot_end", instance, other, []); // Makes it so the new item is highlightable
+
+                            if (conn.isHost) // Should already be set up so its only host, but just in case
+                            {
+                                if (buffer.HasValue)
+                                {
+                                    rnsReloaded.networkUtils.addProtocolToBuffer("ap_shop", buffer.Value, i, apItemPosition[i], ItemUtil.cacheToItemId[i]);
+                                } else
+                                {
+                                    buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_shop", i, apItemPosition[i], ItemUtil.cacheToItemId[i]);
+                                }
+                            }
                         }
                     }
 
                     *rnsReloaded.FindValue(instance, "storeRefreshStringWidths") = 1;
                     hookHandler.restockShopHook!.Disable();
+
+                    if (buffer.HasValue)
+                    {
+                        rnsReloaded.networkUtils.sendProtocolBuffer(buffer.Value);
+                    }
                 }
             }
+
             if (hookHandler.restockShopHook != null)
             {
                 returnValue = hookHandler.restockShopHook.OriginalFunction(self, other, returnValue, argc, argv);
@@ -638,17 +660,10 @@ namespace RnSArchipelago.Game
         // Determines which positions should be AP items and sets them to be repurchaseable
         internal RValue* SetupShop(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
         {
-            if (this.inventoryHandler.isActive) {
-                if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            if (this.inventoryHandler.isActive && conn.isHost) {
+                for (var i = 0; i < 9; i++)
                 {
-                    var dsmap = *argv[0];
-
-                    for (var i = 0; i < 9; i++)
-                    {
-                        UpdateApItemPositions(i);
-
-                        var itemkey = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "slotIndex"])!.Value.ToInt();
-                    }
+                    UpdateApItemPositions(i);
                 }
             }
 
@@ -661,7 +676,7 @@ namespace RnSArchipelago.Game
                 this.logger.PrintMessage("Unable to call setup shop hook", System.Drawing.Color.Red);
             }
 
-            if (this.inventoryHandler.isActive)
+            if (this.inventoryHandler.isActive && conn.isHost)
             {
                 for (var i = 0; i < 9; i++)
                 {
@@ -712,22 +727,22 @@ namespace RnSArchipelago.Game
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
                 var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "index"])!.Value.ToInt();
-                var locationId = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "locationId"])!.Value.ToInt();
-                var itemId = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "itemId"])!.Value.ToInt();
-
-                this.logger.PrintMessage(index + " " + locationId + " " + itemId, System.Drawing.Color.Red);
+                var locationId = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "locationId"])!.Value.ToLong();
+                var itemId = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "itemId"])!.Value.ToLong();
 
                 HookUtil.FindElementInLayer("InventoryItems", "slots", out var element);
                 var instance = ((CLayerInstanceElement*)element)->Instance;
                 RValue instanceValue = new(instance);
 
                 *instanceValue["slots"]->Get(2)->Get(index)->Get(1) = -1;
-                var newItemId = rnsReloaded.ExecuteScript("scr_itemsys_create_item", instance, null, [0, 0, 2]);
+                var newItemId = rnsReloaded.ExecuteScript("scr_itemsys_create_item", instance, null, [itemId, 0, 2]);
                 rnsReloaded.ExecuteScript("scr_itemsys_place_item_in_row", instance, null, [newItemId!.Value, 2]);
                 rnsReloaded.ExecuteScript("scr_itemsys_populate_loot_end", instance, null, []); // Makes it so the new item is highlightable
 
                 apItemPosition[index] = locationId;
                 ItemUtil.cacheToItemId[index] = itemId;
+
+                *rnsReloaded.FindValue(instance, "storeRefreshStringWidths") = 1;
             }
         }
 
@@ -736,15 +751,11 @@ namespace RnSArchipelago.Game
         {
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                this.logger.PrintMessage("client still calls", System.Drawing.Color.Red);
                 var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [*argv[0], "slotIndex"])!.Value.ToInt();
 
+                // Don't take the item if the position is an ap item
                 if (apItemPosition[index] != -1)
                 {
-                    HookUtil.FindElementInLayer("InventoryItems", "slots", out var element);
-                    var instance = ((CLayerInstanceElement*)element)->Instance;
-                    *rnsReloaded.FindValue(instance, "slots")->Get(2)->Get(index)->Get(1) = -1;
-                    hookHandler.restockShopHook!.Enable();
                     return returnValue;
                 }
             }
@@ -756,6 +767,36 @@ namespace RnSArchipelago.Game
             else
             {
                 this.logger.PrintMessage("Unable to call host purchase sync hook", System.Drawing.Color.Red);
+            }
+
+            return returnValue;
+        }
+
+        // After receiving the host shop, turn off the heal and upgrade restrictions
+        internal RValue* TurnOffBuyRestrictions(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
+        {
+            if (hookHandler.populateStoreFromHostHook != null)
+            {
+                returnValue = hookHandler.populateStoreFromHostHook.OriginalFunction(self, other, returnValue, argc, argv);
+            }
+            else
+            {
+                this.logger.PrintMessage("Unable to call host populate sync hook", System.Drawing.Color.Red);
+            }
+
+            if (inventoryHandler.isActive)
+            {
+                HookUtil.FindElementInLayer("InventoryItems", "slots", out var element);
+                var instance = ((CLayerInstanceElement*)element)->Instance;
+                RValue instanceValue = new(instance);
+
+                for (var i = 0; i < 9; i++)
+                {
+                    // TODO: RE-TURN THIS ON WHEN THE AP ITEM HAS BEEN BOUGHT
+                    // TODO: LOOK TO INTEGRATE THIS WITH ITEM CREATION/PLACEMENT
+                    *instanceValue["storeSlotHeal"]->Get(i) = 0;
+                    *instanceValue["storeSlotUpgrade"]->Get(i) = 0;
+                }
             }
 
             return returnValue;

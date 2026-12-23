@@ -81,6 +81,7 @@ namespace RnSArchipelago.Game
         // Shop Handler
         internal IHook<ScriptDelegate>? setupShopHook;
         internal IHook<ScriptDelegate>? setupClientShopHook;
+        internal IHook<ScriptDelegate>? populateStoreFromHostHook;
 
         // Online Protocol Callback Delages
         internal INetworkUtil.CallbackDelegate? clientApConnectCallback;
@@ -207,7 +208,7 @@ namespace RnSArchipelago.Game
             // Set up the shop to handle purchasing AP items
             rnsReloaded.addScriptHook("scr_itemsys_populate_store", shopHandler.SetupShop, out setupShopHook);
             rnsReloaded.addScriptHook("scr_lobbyhost_buff_storepopulate", shopHandler.SendClientShop, out setupClientShopHook);
-            //rnsReloaded.addScriptHook("scrc_h_store_populate", shopHandler.SetupClientShop, out setupClientShopHook);
+            rnsReloaded.addScriptHook("scrc_h_store_populate", shopHandler.TurnOffBuyRestrictions, out populateStoreFromHostHook);
 
             // Set the item to be an archipelago item
             rnsReloaded.addScriptHook("scr_itemsys_create_item", treasuresphereHandler.SetItems, out itemSetTreasuresphereHook);
