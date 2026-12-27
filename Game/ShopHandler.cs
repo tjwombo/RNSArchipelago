@@ -385,21 +385,25 @@ namespace RnSArchipelago.Game
 
                                 *rnsReloaded.FindValue(self, "storeRefreshStringWidths") = 1;
 
-                                if (argv[0]->ToLong() == 679)
+                                if (ItemUtil.cacheToItemId[i] == 679)
                                 {
                                     *rnsReloaded.FindValue(self, "storeSlotHeal")->Get(i) = 1;
+                                    *rnsReloaded.FindValue(self, "storeSlotOPC")->Get(i) = 1;
                                 }
-                                else if (argv[0]->ToLong() == 680)
+                                else if (ItemUtil.cacheToItemId[i] == 680)
                                 {
+
+                                    *rnsReloaded.FindValue(self, "storeSlotHeal")->Get(i) = 0;
                                     *rnsReloaded.FindValue(self, "storeSlotOPC")->Get(i) = 0;
                                 }
                                 else if (i <= 4)
                                 {
-                                    *rnsReloaded.FindValue(self, "storeSlotOPC")->Get(i) = (argv[0]->ToLong() >= ItemUtil.baseItemId && argv[0]->ToLong() <= ItemUtil.baseItemId + 2) ? 0 : 1;
+                                    *rnsReloaded.FindValue(self, "storeSlotHeal")->Get(i) = 0;
+                                    *rnsReloaded.FindValue(self, "storeSlotOPC")->Get(i) = 1;
                                 }
                                 else if (i > 4)
                                 {
-                                    *rnsReloaded.FindValue(self, "storeSlotUpgrade")->Get(i) = (argv[0]->ToLong() >= ItemUtil.baseItemId && argv[0]->ToLong() <= ItemUtil.baseItemId + 2) ? 0 : 1;
+                                    *rnsReloaded.FindValue(self, "storeSlotUpgrade")->Get(i) = 1;
                                     if (argv[0]->ToLong() >= ItemUtil.baseItemId && argv[0]->ToLong() <= ItemUtil.baseItemId + 2)
                                     {
                                         *rnsReloaded.FindValue(self, "storeSlotUpgradeBin")->Get(i) = 0;
@@ -609,6 +613,7 @@ namespace RnSArchipelago.Game
                             // TODO: THIS IS TREATED AS A BINARY FLAG (FOR AT LEAST LOCAL PLAYERS) SO INSTEAD OF JUST SETTING TO 0, REMOVE THAT FLAG
                             // Make it so the item hasn't consumed their one per customer purchase
                             *items["storeSlotOPCBin"]->Get(itemPos) = 0;
+                            *items["storeSlotUpgradeBin"]->Get(itemPos) = 0;
 
                         }
 
@@ -704,6 +709,37 @@ namespace RnSArchipelago.Game
                 this.logger.PrintMessage("Unable to call setup shop hook", System.Drawing.Color.Red);
             }
 
+            if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                for (var i = 0; i < 9; i++)
+                {
+                    if (ItemUtil.cacheToItemId[i] == 679)
+                    {
+                        *rnsReloaded.FindValue(self, "storeSlotHeal")->Get(i) = 1;
+                        *rnsReloaded.FindValue(self, "storeSlotOPC")->Get(i) = 1;
+                    }
+                    else if (ItemUtil.cacheToItemId[i] == 680)
+                    {
+
+                        *rnsReloaded.FindValue(self, "storeSlotHeal")->Get(i) = 0;
+                        *rnsReloaded.FindValue(self, "storeSlotOPC")->Get(i) = 0;
+                    }
+                    else if (i <= 4)
+                    {
+                        *rnsReloaded.FindValue(self, "storeSlotHeal")->Get(i) = 0;
+                        *rnsReloaded.FindValue(self, "storeSlotOPC")->Get(i) = 1;
+                    }
+                    else if (i > 4)
+                    {
+                        *rnsReloaded.FindValue(self, "storeSlotUpgrade")->Get(i) = 1;
+                        if (ItemUtil.cacheToItemId[i] >= ItemUtil.baseItemId && ItemUtil.cacheToItemId[i] <= ItemUtil.baseItemId + 2)
+                        {
+                            *rnsReloaded.FindValue(self, "storeSlotUpgradeBin")->Get(i) = 0;
+                        }
+                    }
+                }
+            }
+
             return returnValue;
         }
 
@@ -754,19 +790,26 @@ namespace RnSArchipelago.Game
                 apItemPosition[index] = locationId;
                 ItemUtil.cacheToItemId[index] = itemId;
 
-                if (itemId == 679)
+                *rnsReloaded.FindValue(instance, "storeRefreshStringWidths") = 1;
+
+                if (ItemUtil.cacheToItemId[index] == 679)
                 {
                     *instanceValue["storeSlotHeal"]->Get(index) = 1;
-                } else if (itemId == 680)
+                    *instanceValue["storeSlotOPC"]->Get(index) = 1;
+                }
+                else if (ItemUtil.cacheToItemId[index] == 680)
                 {
+
+                    *instanceValue["storeSlotHeal"]->Get(index) = 0;
                     *instanceValue["storeSlotOPC"]->Get(index) = 0;
-                } else if (index <= 4)
+                }
+                else if (index <= 4)
                 {
+                    *instanceValue["storeSlotHeal"]->Get(index) = 0;
                     *instanceValue["storeSlotOPC"]->Get(index) = 1;
                 }
                 else if (index > 4)
-                {
-                    *rnsReloaded.FindValue(instance, "storeRefreshStringWidths") = 1;
+                { 
                     *instanceValue["storeSlotUpgrade"]->Get(index) = 1;
                     *instanceValue["storeSlotUpgradeBin"]->Get(index) = 0;
                 }
@@ -843,10 +886,36 @@ namespace RnSArchipelago.Game
                 var instance = ((CLayerInstanceElement*)element)->Instance;
                 RValue instanceValue = new(instance);
 
-                for (var i = 0; i < 9; i++)
+                if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
                 {
-                    // TODO: RE-TURN THIS ON WHEN THE AP ITEM HAS BEEN BOUGHT
-                    // TODO: LOOK TO INTEGRATE THIS WITH ITEM CREATION/PLACEMENT
+                    for (var i = 0; i < 9; i++)
+                    {
+                        *rnsReloaded.FindValue(instance, "storeRefreshStringWidths") = 1;
+
+                        // TODO: RE-TURN THIS ON WHEN THE AP ITEM HAS BEEN BOUGHT
+                        // TODO: LOOK TO INTEGRATE THIS WITH ITEM CREATION/PLACEMENT
+                        if (ItemUtil.cacheToItemId[i] == 679)
+                        {
+                            *instanceValue["storeSlotHeal"]->Get(i) = 1;
+                            *instanceValue["storeSlotOPC"]->Get(i) = 1;
+                        }
+                        else if (ItemUtil.cacheToItemId[i] == 680)
+                        {
+
+                            *instanceValue["storeSlotHeal"]->Get(i) = 0;
+                            *instanceValue["storeSlotOPC"]->Get(i) = 0;
+                        }
+                        else if (i <= 4)
+                        {
+                            *instanceValue["storeSlotHeal"]->Get(i) = 0;
+                            *instanceValue["storeSlotOPC"]->Get(i) = 1;
+                        }
+                        else if (i > 4)
+                        {
+                            *instanceValue["storeSlotUpgrade"]->Get(i) = 1;
+                            *instanceValue["storeSlotUpgradeBin"]->Get(i) = 0;
+                        }
+                    }
                 }
             }
 
