@@ -279,7 +279,7 @@ namespace RnSArchipelago.Game
                     var playerCount = rnsReloaded.FindValue(self, "playerCount")->ToArray();
                     for (var i = 0; i < playerCount.Length; i++)
                     {
-                        if (playerCount[i].ToInt() > 1)
+                        if (playerCount[i].ToInt() > 0)
                         {
                             *rnsReloaded.FindValue(((CLayerInstanceElement*)instance)->Instance, "slots")->Get(1)->Get(i)->Get(1) = -1;
                         }

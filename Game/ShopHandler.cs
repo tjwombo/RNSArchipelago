@@ -44,6 +44,10 @@ namespace RnSArchipelago.Game
                     new("locationId", TypeToProtobuildType.S32, 0),
                     new("itemId", TypeToProtobuildType.S32, 0)
                 );
+
+                hookHandler.clientSendPurchaseCallback = rnsReloaded.networkUtils.addProtocolDefinition("ap_shop_client_buy", this.ReceiveClientBuy,
+                    new NetworkArgs("index", TypeToProtobuildType.U8, 0)
+                );
             }
         }
 
@@ -379,6 +383,29 @@ namespace RnSArchipelago.Game
                                     this.logger.PrintMessage("Unable to call item set hook", System.Drawing.Color.Red);
                                 }
 
+                                *rnsReloaded.FindValue(self, "storeRefreshStringWidths") = 1;
+
+                                if (argv[0]->ToLong() == 679)
+                                {
+                                    *rnsReloaded.FindValue(self, "storeSlotHeal")->Get(i) = 1;
+                                }
+                                else if (argv[0]->ToLong() == 680)
+                                {
+                                    *rnsReloaded.FindValue(self, "storeSlotOPC")->Get(i) = 0;
+                                }
+                                else if (i <= 4)
+                                {
+                                    *rnsReloaded.FindValue(self, "storeSlotOPC")->Get(i) = (argv[0]->ToLong() >= ItemUtil.baseItemId && argv[0]->ToLong() <= ItemUtil.baseItemId + 2) ? 0 : 1;
+                                }
+                                else if (i > 4)
+                                {
+                                    *rnsReloaded.FindValue(self, "storeSlotUpgrade")->Get(i) = (argv[0]->ToLong() >= ItemUtil.baseItemId && argv[0]->ToLong() <= ItemUtil.baseItemId + 2) ? 0 : 1;
+                                    if (argv[0]->ToLong() >= ItemUtil.baseItemId && argv[0]->ToLong() <= ItemUtil.baseItemId + 2)
+                                    {
+                                        *rnsReloaded.FindValue(self, "storeSlotUpgradeBin")->Get(i) = 0;
+                                    }
+                                }
+
                                 ItemUtil.cacheToItemId[i] = argv[0]->ToLong();
 
                                 return returnValue;
@@ -416,7 +443,7 @@ namespace RnSArchipelago.Game
             {
 
                 //if an archipelago item, set the description to the real item
-                if (argv[0]->ToLong() == ItemUtil.baseItemId || argv[0]->ToLong() == ItemUtil.baseItemId + 1 || argv[0]->ToLong() == ItemUtil.baseItemId + 2)
+                if (argv[0]->ToLong() >= ItemUtil.baseItemId && argv[0]->ToLong() <= ItemUtil.baseItemId + 2)
                 {
                     if (this.inventoryHandler.ShopSanity != ShopSetting.None && LocationUtil.GetLocationType() == LocationType.Shop)
                     {
@@ -570,10 +597,11 @@ namespace RnSArchipelago.Game
                             conn.session?.Socket.SendPacketAsync(locationPacket);
 
                             // Set the item cache to -1, so we create the right type of item, and then place it
-                            apItemPosition[itemPos] = -1;
+                            
                             RValue items = new(self);
                             if (conn.isHost)
                             {
+                                apItemPosition[itemPos] = -1;
                                 *items["slots"]->Get(2)->Get(itemPos)->Get(1) = -1;
                                 hookHandler.restockShopHook!.Enable();
                             }
@@ -676,22 +704,6 @@ namespace RnSArchipelago.Game
                 this.logger.PrintMessage("Unable to call setup shop hook", System.Drawing.Color.Red);
             }
 
-            if (this.inventoryHandler.isActive && conn.isHost)
-            {
-                for (var i = 0; i < 9; i++)
-                {
-                    // TODO: RE-TURN THIS ON WHEN THE AP ITEM HAS BEEN BOUGHT
-                    // TODO: LOOK TO INTEGRATE THIS WITH ITEM CREATION/PLACEMENT
-                    // if the item is an archipelago item, disable the purchase condition, mainly applies to hp and upgrades
-                    if (apItemPosition[i] != -1)
-                    {
-                        RValue instance = new(self);
-                        *instance["storeSlotHeal"]->Get(i) = 0;
-                        *instance["storeSlotUpgrade"]->Get(i) = 0;
-                    }
-                }
-            }
-
             return returnValue;
         }
 
@@ -742,7 +754,22 @@ namespace RnSArchipelago.Game
                 apItemPosition[index] = locationId;
                 ItemUtil.cacheToItemId[index] = itemId;
 
-                *rnsReloaded.FindValue(instance, "storeRefreshStringWidths") = 1;
+                if (itemId == 679)
+                {
+                    *instanceValue["storeSlotHeal"]->Get(index) = 1;
+                } else if (itemId == 680)
+                {
+                    *instanceValue["storeSlotOPC"]->Get(index) = 0;
+                } else if (index <= 4)
+                {
+                    *instanceValue["storeSlotOPC"]->Get(index) = 1;
+                }
+                else if (index > 4)
+                {
+                    *rnsReloaded.FindValue(instance, "storeRefreshStringWidths") = 1;
+                    *instanceValue["storeSlotUpgrade"]->Get(index) = 1;
+                    *instanceValue["storeSlotUpgradeBin"]->Get(index) = 0;
+                }
             }
         }
 
@@ -756,6 +783,10 @@ namespace RnSArchipelago.Game
                 // Don't take the item if the position is an ap item
                 if (apItemPosition[index] != -1)
                 {
+                    // TODO: send host purchase
+                    apItemPosition[index] = -1;
+                    var buffer = rnsReloaded.networkUtils.createProtocolBuffer("ap_shop_client_buy", index);
+                    rnsReloaded.networkUtils.sendProtocolBuffer(buffer.Value, [0]);
                     return returnValue;
                 }
             }
@@ -770,6 +801,28 @@ namespace RnSArchipelago.Game
             }
 
             return returnValue;
+        }
+
+        internal void ReceiveClientBuy(RValue dsmap)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                var index = rnsReloaded.ExecuteCodeFunction("ds_map_find_value", [dsmap, "index"])!.Value.ToInt();
+
+                
+                HookUtil.FindElementInLayer("InventoryItems", "slots", out var element);
+                var instance = ((CLayerInstanceElement*)element)->Instance;
+                RValue instanceValue = new(instance);
+
+                if (apItemPosition[index] != -1)
+                {
+                    this.logger.PrintMessage("got client buy index: " + index, System.Drawing.Color.Red);
+
+                    apItemPosition[index] = -1;
+                    *instanceValue["slots"]->Get(2)->Get(index)->Get(1) = -1;
+                    hookHandler.restockShopHook!.Enable();
+                }
+            }
         }
 
         // After receiving the host shop, turn off the heal and upgrade restrictions
@@ -794,8 +847,6 @@ namespace RnSArchipelago.Game
                 {
                     // TODO: RE-TURN THIS ON WHEN THE AP ITEM HAS BEEN BOUGHT
                     // TODO: LOOK TO INTEGRATE THIS WITH ITEM CREATION/PLACEMENT
-                    *instanceValue["storeSlotHeal"]->Get(i) = 0;
-                    *instanceValue["storeSlotUpgrade"]->Get(i) = 0;
                 }
             }
 
