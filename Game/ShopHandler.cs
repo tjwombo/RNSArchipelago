@@ -288,7 +288,7 @@ namespace RnSArchipelago.Game
         {
             if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                if (this.inventoryHandler.isActive)
+                if (this.inventoryHandler.isActive && conn.isHost)
                 {
                     var location = LocationUtil.GetLocationType();
 
@@ -300,10 +300,6 @@ namespace RnSArchipelago.Game
 
                             if (rnsReloaded.FindValue(self, "slots")->Get(2)->Get(i)->Get(1)->ToInt() == -1)
                             {
-                                if (i > 1 && !conn.isHost)
-                                {
-                                    break;
-                                }
 
                                 long apItemId = -1;
                                 ScoutedItemInfo? scountInfo = null;
@@ -888,6 +884,15 @@ namespace RnSArchipelago.Game
 
                 if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
                 {
+                    *instanceValue["slots"]->Get(2)->Get(0)->Get(1) = -1;
+                    var newItemId = rnsReloaded.ExecuteScript("scr_itemsys_create_item", instance, null, [ItemUtil.cacheToItemId[0], 0, 2]);
+                    rnsReloaded.ExecuteScript("scr_itemsys_place_item_in_row", instance, null, [newItemId!.Value, 2]);
+
+                    *instanceValue["slots"]->Get(2)->Get(1)->Get(1) = -1;
+                    var newItemId2 = rnsReloaded.ExecuteScript("scr_itemsys_create_item", instance, null, [ItemUtil.cacheToItemId[1], 0, 2]);
+                    rnsReloaded.ExecuteScript("scr_itemsys_place_item_in_row", instance, null, [newItemId2!.Value, 2]);
+                    rnsReloaded.ExecuteScript("scr_itemsys_populate_loot_end", instance, null, []); // Makes it so the new item is highlightable
+
                     for (var i = 0; i < 9; i++)
                     {
                         *rnsReloaded.FindValue(instance, "storeRefreshStringWidths") = 1;
