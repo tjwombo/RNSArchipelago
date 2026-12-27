@@ -18,6 +18,7 @@ namespace RnSArchipelago.Connection
         private readonly HookHandler hookHandler;
         private readonly InventoryHandler inventoryHandler;
         private readonly SaveHandler saveHandler;
+        private LobbySettingsHandler lobbySettingsHandler = null!;
         private readonly Config.Config config;
 
         internal readonly MessageHandler messageHandler;
@@ -28,10 +29,11 @@ namespace RnSArchipelago.Connection
 
         private static readonly NetworkVersion VERSION = new(0, 6, 7);
         internal static readonly string GAME = "Rabbit and Steel";
+        private string modVersion;
 
         internal ArchipelagoConnection(WeakReference<IRNSReloaded> rnsReloadedRef, ILogger logger,
             HookHandler hookHandler, InventoryHandler inventoryHandler, SaveHandler saveHandler,
-            ScoutHandler scoutHandler, Config.Config config)
+            ScoutHandler scoutHandler, Config.Config config, String modVersion)
         {
             this.rnsReloadedRef = rnsReloadedRef;
             this.logger = logger;
@@ -41,6 +43,8 @@ namespace RnSArchipelago.Connection
             this.config = config;
 
             this.messageHandler = new MessageHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, scoutHandler, config);
+
+            this.modVersion = modVersion;
 
             if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
@@ -58,6 +62,11 @@ namespace RnSArchipelago.Connection
             }
 
             this.inventoryHandler.SendGoal += SendGoal;
+        }
+
+        internal void SetLobbySettings(LobbySettingsHandler lobbySettingsHandler)
+        {
+            this.lobbySettingsHandler = lobbySettingsHandler;
         }
 
         // Send the goal packet
@@ -231,6 +240,70 @@ namespace RnSArchipelago.Connection
 
         }
 
+        // Create and validate the websocket connection to archipelago before moving to the character selection room
+        internal unsafe RValue* CreateArchipelagoWebsocket(
+            CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv
+        )
+        {
+            if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return returnValue;
+
+            // If the lobby type is archipelago set up the websocket
+            if (lobbySettingsHandler != null && rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3)
+            {
+                config.StartUpConfig.ArchipelagoName = lobbySettingsHandler.ArchipelagoName;
+                config.StartUpConfig.ArchipelagoAddress = lobbySettingsHandler.ArchipelagoAddress;
+                config.StartUpConfig.ArchipelagoPassword = lobbySettingsHandler.ArchipelagoPassword;
+                config.Save?.Invoke();
+
+                isHost = true;
+                _ = StartConnection(true);
+
+                saveHandler.UnlockSaveInfo();
+
+                this.logger.PrintMessage(modVersion, System.Drawing.Color.DarkOrange);
+
+                // Setup as if a friends only lobby or solo lobby based on the number of players
+                if (lobbySettingsHandler.ArchipelagoNum > 1)
+                {
+                    *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 1;
+                }
+                else
+                {
+                    // TODO: Fix this as there was errors stopping a single player lobby
+                    //*rnsReloaded.utils.GetGlobalVar("obLobbyType") = 0;
+                    *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 1;
+                }
+                if (hookHandler.archipelagoWebsocketHook != null)
+                {
+                    returnValue = hookHandler.archipelagoWebsocketHook.OriginalFunction(self, other, returnValue, argc, argv);
+                }
+                else
+                {
+                    this.logger.PrintMessage("Unable to call archipelago websocket hook", System.Drawing.Color.Red);
+                }
+
+                // Return to archipelago lobby
+                *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 3;
+            }
+            else
+            {
+                //TODO: RESTORE SAVE FILE ON REACHING LOBBY ROOM / DISBANDING INSTEAD OF ENTERING AP ROOM TYPE
+                saveHandler.RestoreSaveInfo();
+
+                // Continue normally
+                if (hookHandler.archipelagoWebsocketHook != null)
+                {
+                    returnValue = hookHandler.archipelagoWebsocketHook.OriginalFunction(self, other, returnValue, argc, argv);
+                }
+                else
+                {
+                    this.logger.PrintMessage("Unable to call archipelago websocket hook", System.Drawing.Color.Red);
+                }
+            }
+
+            return returnValue;
+        }
+
         // Attempt to start a connection to archipelago with the given configs
         internal async Task StartConnection(bool returnToTitle = false)
         {
@@ -271,6 +344,13 @@ namespace RnSArchipelago.Connection
                     if (returnToTitle)
                     {
                         this.messageHandler.errorMessage = "Could not connect to the multiworld";
+
+                        session.Socket.PacketReceived -= this.messageHandler.OnPacketReceived;
+                        session.MessageLog.OnMessageReceived -= this.messageHandler.OnMessageReceived;
+                        session.Socket.SocketOpened -= ConnectionOpened;
+                        session.Socket.ErrorReceived -= ErrorReceived;
+                        session.Socket.SocketClosed -= ConnectionClosed;
+                        session = null;
                     }
                 }
             }

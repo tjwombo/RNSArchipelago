@@ -11,6 +11,7 @@ namespace RnSArchipelago.Game
         private readonly WeakReference<IRNSReloaded> rnsReloadedRef;
 
         // Archipelago Connection
+        internal IHook<ScriptDelegate>? archipelagoWebsocketHook;
         internal IHook<ScriptDelegate>? resetConnHook;
         internal IHook<ScriptDelegate>? reconnectHook;
         internal IHook<ScriptDelegate>? sendClientConnectionHook;
@@ -145,6 +146,9 @@ namespace RnSArchipelago.Game
         internal void SetupArchipelagoWebsocket(SaveHandler saveHandler, ArchipelagoConnection conn)
         {
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
+
+            // Start the connection to archipelago
+            rnsReloaded.addScriptHook("scr_runmenu_main_startrun_multi", conn.CreateArchipelagoWebsocket, out archipelagoWebsocketHook);
 
             // Store the initial unlock keys configuration
             rnsReloaded.addScriptHook("scr_unlock_read_save", saveHandler.RecordSaveInfo, out originalUnlockHook);

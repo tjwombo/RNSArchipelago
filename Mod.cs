@@ -114,25 +114,22 @@ namespace RnSArchipelago
                 saveHandler = new SaveHandler(rnsReloadedRef, logger, hookHandler);
 
                 scoutHandler = new ScoutHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler);
-                conn = new ArchipelagoConnection(rnsReloadedRef, logger, hookHandler, inventoryHandler, saveHandler, scoutHandler, this.config);
+                conn = new ArchipelagoConnection(rnsReloadedRef, logger, hookHandler, inventoryHandler, saveHandler, scoutHandler, config, modVersion);
                 scoutHandler.SetConn(conn);
-                shopHandler = new ShopHandler(rnsReloadedRef, logger, rand, hookHandler, inventoryHandler, scoutHandler, this.config, conn);
-                lobbySettingsHandler = new LobbySettingsHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, conn, this.config);
+                shopHandler = new ShopHandler(rnsReloadedRef, logger, rand, hookHandler, inventoryHandler, scoutHandler, config, conn);
+                lobbySettingsHandler = new LobbySettingsHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, conn, config);
+                conn.SetLobbySettings(lobbySettingsHandler);
                 hallwayHandler = new HallwayHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, conn);
                 mapHandler = new MapHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, hallwayHandler);
                 
                 classHandler = new ClassHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler);
 
                 notchHandler = new NotchHandler(rnsReloadedRef, logger, hookHandler, inventoryHandler, hallwayHandler, conn);
-                treasuresphereHandler = new TreasuresphereHandler(rnsReloadedRef, logger, rand, hookHandler, inventoryHandler, notchHandler, scoutHandler, this.config, conn);
+                treasuresphereHandler = new TreasuresphereHandler(rnsReloadedRef, logger, rand, hookHandler, inventoryHandler, notchHandler, scoutHandler, config, conn);
                 notchHandler.SetTreasuresphereHandler(treasuresphereHandler);
 
                 // TODO: Test temp hook
-                //rnsReloaded.addScriptHook("scr_gamecontrol_update_adventure", this.test, out this.setItemHook);
-
-                // TODO: FIND THIS A HOME
-                // Start the connection to archipelago
-                rnsReloaded.addScriptHook("scr_runmenu_main_startrun_multi", this.CreateArchipelagoWebsocket, out this.archipelagoWebsocketHook);
+                //rnsReloaded.addScriptHook("scrc_h_store_populate", this.test, out this.setItemHook);
 
                 hookHandler.AddArchipelagoOptionsToMenu(lobbySettingsHandler, conn); // Adds the options for archipelago
 
@@ -206,71 +203,6 @@ namespace RnSArchipelago
             }
             return returnValue;
         }
-
-        // Create and validate the websocket connection to archipelago before moving to the character selection room
-        private RValue* CreateArchipelagoWebsocket(
-            CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv
-        )
-        {
-            if (!this.IsReady(out var rnsReloaded, out _)) return returnValue;
-
-            // If the lobby type is archipelago set up the websocket
-            if (lobbySettingsHandler != null && rnsReloaded.utils.GetGlobalVar("obLobbyType")->ToInt() == 3)
-            {
-                config.StartUpConfig.ArchipelagoName = lobbySettingsHandler.ArchipelagoName;
-                config.StartUpConfig.ArchipelagoAddress = lobbySettingsHandler.ArchipelagoAddress;
-                config.StartUpConfig.ArchipelagoPassword = lobbySettingsHandler.ArchipelagoPassword;
-                config.Save?.Invoke();
-
-                conn.isHost = true;
-                _ = conn.StartConnection(true);
-
-                saveHandler.UnlockSaveInfo();
-
-                this.logger.PrintMessage(modVersion, Color.DarkOrange);
-
-                // Setup as if a friends only lobby or solo lobby based on the number of players
-                if (lobbySettingsHandler.ArchipelagoNum > 1)
-                {
-                    *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 1;
-                }
-                else
-                {
-                    // TODO: Fix this as there was errors stopping a single player lobby
-                    //*rnsReloaded.utils.GetGlobalVar("obLobbyType") = 0;
-                    *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 1;
-                }
-                if (this.archipelagoWebsocketHook != null)
-                {
-                    returnValue = this.archipelagoWebsocketHook.OriginalFunction(self, other, returnValue, argc, argv);
-                }
-                else
-                {
-                    this.logger.PrintMessage("Unable to call archipelago websocket hook", System.Drawing.Color.Red);
-                }
-
-                // Return to archipelago lobby
-                *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 3;
-            }
-            else
-            {
-                //TODO: RESTORE SAVE FILE ON REACHING LOBBY ROOM / DISBANDING INSTEAD OF ENTERING AP ROOM TYPE
-                saveHandler.RestoreSaveInfo();
-
-                // Continue normally
-                if (this.archipelagoWebsocketHook != null)
-                {
-                    returnValue = this.archipelagoWebsocketHook.OriginalFunction(self, other, returnValue, argc, argv);
-                }
-                else
-                {
-                    this.logger.PrintMessage("Unable to call archipelago websocket hook", System.Drawing.Color.Red);
-                }
-            }
-
-            return returnValue;
-        }
-
 
         // TODO: REMOVE Testing function to oneshot
         private void oneShot()
