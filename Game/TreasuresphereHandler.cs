@@ -85,92 +85,94 @@ namespace RnSArchipelago.Game
         {
             if (this.rnsReloadedRef.TryGetTarget(out var rnsReloaded))
             {
-                if (this.inventoryHandler.isActive && conn.isHost)
+                if (this.inventoryHandler.isActive)
                 {
-                    var location = LocationUtil.GetLocationType();
-
-                    // If the item that is being created is a chest loot item
-                    if (location == LocationType.Chest)
+                    if (conn.isHost)
                     {
-                        // Set the item to the archipelago item
-                        if (this.inventoryHandler.checksPerItemInChest)
+                        var location = LocationUtil.GetLocationType();
+
+                        // If the item that is being created is a chest loot item
+                        if (location == LocationType.Chest)
                         {
-                            for (var i = 0; i < 5; i++)
+                            // Set the item to the archipelago item
+                            if (this.inventoryHandler.checksPerItemInChest)
                             {
-                                // Determine which slot item we are at, which should be the first -1
-                                if (rnsReloaded.FindValue(self, "slots")->Get(1)->Get(i)->Get(1)->ToInt() == -1)
+                                for (var i = 0; i < 5; i++)
                                 {
-                                    var locationId = GetChestPositionLocationId(SlotIdToChestPos(i));
-                                    var info = scoutHandler.chestContents[LocationUtil.GetBaseLocation()][locationId];
+                                    // Determine which slot item we are at, which should be the first -1
+                                    if (rnsReloaded.FindValue(self, "slots")->Get(1)->Get(i)->Get(1)->ToInt() == -1)
+                                    {
+                                        var locationId = GetChestPositionLocationId(SlotIdToChestPos(i));
+                                        var info = scoutHandler.chestContents[LocationUtil.GetBaseLocation()][locationId];
 
-                                    if (conn.session != null && MessageHandler.HintConfigIsOn(modConfig, info.Flags))
-                                    {
-                                        conn.session.Locations.ScoutLocationsAsync(HintCreationPolicy.CreateAndAnnounceOnce, locationId);
-                                    }
+                                        if (conn.session != null && MessageHandler.HintConfigIsOn(modConfig, info.Flags))
+                                        {
+                                            conn.session.Locations.ScoutLocationsAsync(HintCreationPolicy.CreateAndAnnounceOnce, locationId);
+                                        }
 
-                                    // If the location is checked
-                                    if (conn.session != null && conn.session.Locations.AllLocationsChecked.Contains(locationId))
-                                    {
-                                        *argv[0] = ItemUtil.baseItemId + 2;
-                                    }
-                                    // If the item is progression
-                                    else if (info.Flags.HasFlag(ItemFlags.Advancement))
-                                    {
-                                        *argv[0] = ItemUtil.baseItemId + 1;
-                                    }
-                                    else
-                                    {
-                                        *argv[0] = ItemUtil.baseItemId;
-                                    }
+                                        // If the location is checked
+                                        if (conn.session != null && conn.session.Locations.AllLocationsChecked.Contains(locationId))
+                                        {
+                                            *argv[0] = ItemUtil.baseItemId + 2;
+                                        }
+                                        // If the item is progression
+                                        else if (info.Flags.HasFlag(ItemFlags.Advancement))
+                                        {
+                                            *argv[0] = ItemUtil.baseItemId + 1;
+                                        }
+                                        else
+                                        {
+                                            *argv[0] = ItemUtil.baseItemId;
+                                        }
 
-                                    if (hookHandler.itemSetTreasuresphereHook != null)
-                                    {
-                                        returnValue = hookHandler.itemSetTreasuresphereHook.OriginalFunction(self, other, returnValue, argc, argv);
-                                    }
-                                    else
-                                    {
-                                        this.logger.PrintMessage("Unable to call item set hook", System.Drawing.Color.Red);
-                                    }
+                                        if (hookHandler.itemSetTreasuresphereHook != null)
+                                        {
+                                            returnValue = hookHandler.itemSetTreasuresphereHook.OriginalFunction(self, other, returnValue, argc, argv);
+                                        }
+                                        else
+                                        {
+                                            this.logger.PrintMessage("Unable to call item set hook", System.Drawing.Color.Red);
+                                        }
 
-                                    ItemUtil.cacheToItemId[i] = argv[0]->ToLong();
+                                        ItemUtil.cacheToItemId[i] = argv[0]->ToLong();
 
-                                    return returnValue;
+                                        return returnValue;
+                                    }
+                                }
+                            }
+                            else if (this.inventoryHandler.ItemSanity != ItemSetting.None)
+                            {
+                                if (this.inventoryHandler.AvailableItems.Count == 0)
+                                {
+                                    *argv[0] = 0;
+                                }
+                                else
+                                {
+                                    var index = this.rand.Next(this.inventoryHandler.AvailableItems.Count);
+                                    *argv[0] = this.inventoryHandler.AvailableItems[index];
                                 }
                             }
                         }
-                        else if (this.inventoryHandler.ItemSanity != ItemSetting.None)
+                        else if (location == LocationType.SpecialChest)
                         {
-                            if (this.inventoryHandler.AvailableItems.Count == 0)
+                            if (this.inventoryHandler.ItemSanity != ItemSetting.None)
                             {
-                                *argv[0] = 0;
-                            }
-                            else
-                            {
-                                var index = this.rand.Next(this.inventoryHandler.AvailableItems.Count);
-                                *argv[0] = this.inventoryHandler.AvailableItems[index];
+                                if (this.inventoryHandler.AvailableItems.Count == 0)
+                                {
+                                    *argv[0] = 0;
+                                }
+                                else
+                                {
+                                    var index = rand.Next(this.inventoryHandler.AvailableItems.Count);
+                                    *argv[0] = this.inventoryHandler.AvailableItems[index];
+                                }
+
+                                this.logger.PrintMessage(HookUtil.PrintHook("mod", self, returnValue, argc, argv), System.Drawing.Color.DarkOrange);
                             }
                         }
                     }
-                    else if (location == LocationType.SpecialChest)
-                    {
-                        if (this.inventoryHandler.ItemSanity != ItemSetting.None)
-                        {
-                            if (this.inventoryHandler.AvailableItems.Count == 0)
-                            {
-                                *argv[0] = 0;
-                            }
-                            else
-                            {
-                                var index = rand.Next(this.inventoryHandler.AvailableItems.Count);
-                                *argv[0] = this.inventoryHandler.AvailableItems[index];
-                            }
 
-                            this.logger.PrintMessage(HookUtil.PrintHook("mod", self, returnValue, argc, argv), System.Drawing.Color.DarkOrange);
-                        }
-                    }
-
-                    // Used to set the client slots as client doesnt go through the chest pathways
-                    if (rnsReloaded != null)
+                    if (argv[2]->ToInt() == 1)
                     {
                         for (var i = 0; i < 5; i++)
                         {
