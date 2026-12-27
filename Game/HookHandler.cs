@@ -12,6 +12,7 @@ namespace RnSArchipelago.Game
 
         // Archipelago Connection
         internal IHook<ScriptDelegate>? archipelagoWebsocketHook;
+        internal IHook<ScriptDelegate>? joinLobbyHook;
         internal IHook<ScriptDelegate>? resetConnHook;
         internal IHook<ScriptDelegate>? reconnectHook;
         internal IHook<ScriptDelegate>? sendClientConnectionHook;
@@ -164,6 +165,9 @@ namespace RnSArchipelago.Game
         internal void SetupArchipelagoOnlineMultiplayer(ArchipelagoConnection conn, HallwayHandler hallwayHandler, TreasuresphereHandler treasuresphereHandler)
         {
             if (!rnsReloadedRef.TryGetTarget(out var rnsReloaded)) return;
+
+            // Make sure a client joining isn't an AP lobby type until recieving the client connection protocol
+            rnsReloaded.addScriptHook("scr_lobbyclient_init", conn.JoinAsNormalLobby, out this.joinLobbyHook);
 
             // Start the connection to archipelago
             rnsReloaded.addScriptHook("scr_lobbyhost_buff_client", conn.SendClientConnection, out sendClientConnectionHook);

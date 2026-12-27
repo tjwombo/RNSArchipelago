@@ -90,6 +90,25 @@ namespace RnSArchipelago.Connection
             return returnValue;
         }
 
+        internal unsafe RValue* JoinAsNormalLobby(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
+        {
+            if (rnsReloadedRef.TryGetTarget(out var rnsReloaded))
+            {
+                *rnsReloaded.utils.GetGlobalVar("obLobbyType") = 2;
+            }
+
+            if (hookHandler.joinLobbyHook != null)
+            {
+                returnValue = hookHandler.joinLobbyHook.OriginalFunction(self, other, returnValue, argc, argv);
+            }
+            else
+            {
+                logger.PrintMessage("Unable to call client disconnect hook", System.Drawing.Color.Red);
+            }
+
+            return returnValue;
+        }
+
         // Send the connection command to the client joining
         internal unsafe RValue* SendClientConnection(CInstance* self, CInstance* other, RValue* returnValue, int argc, RValue** argv)
         {
